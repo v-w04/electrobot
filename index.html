@@ -1706,6 +1706,81 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
   }
   .particula, .particle, #particulas, .particles { display: none !important; }
 }
+
+/* ============================================================
+   CAPA DE DISEÑO v33 (28-nov) — auditoría UX/UI
+   Color: base azul marino (60%), azul de acción (10%), y UN tono por
+   familia de tablero con la misma luminosidad y saturación (analogos +
+   complementario ámbar/rosa solo para alertas y operación). Nada de
+   emojis de colores sueltos en la estructura.
+   ============================================================ */
+:root {
+  --tono-azul: 91,156,240; --tono-cian: 76,195,217; --tono-verde: 63,201,165;
+  --tono-violeta: 155,140,240; --tono-ambar: 240,181,91; --tono-rosa: 238,127,152;
+  --ring: 0 0 0 3px rgba(91,156,240,.45);
+  --elev-1: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 18px rgba(4,10,22,.35);
+}
+/* Estructura del inicio: ancho legible y tablero principal destacado */
+.welcome-card { width: 100%; max-width: 980px; margin-left: auto; margin-right: auto; }
+.tableros-header { max-width: 980px; margin-left: auto; margin-right: auto; width: 100%; }
+.tableros-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 980px; margin-left: auto; margin-right: auto; }
+.tablero {
+  --t: var(--tono-azul);
+  flex-direction: row; align-items: center; gap: 14px; min-height: 76px; padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(var(--t), .07), rgba(21, 35, 58, .70));
+  border: 1px solid rgba(var(--t), .20);
+  box-shadow: var(--elev-1);
+}
+.tablero[data-tono="azul"]    { --t: var(--tono-azul); }
+.tablero[data-tono="cian"]    { --t: var(--tono-cian); }
+.tablero[data-tono="verde"]   { --t: var(--tono-verde); }
+.tablero[data-tono="violeta"] { --t: var(--tono-violeta); }
+.tablero[data-tono="ambar"]   { --t: var(--tono-ambar); }
+.tablero[data-tono="rosa"]    { --t: var(--tono-rosa); }
+.tablero-icon {
+  flex: 0 0 auto; width: 44px; height: 44px; margin: 0; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: rgb(var(--t)); background: rgba(var(--t), .14); border: 1px solid rgba(var(--t), .30);
+  transition: transform .18s, background .18s;
+}
+.tablero-icon svg { width: 22px; height: 22px; }
+.tablero-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tablero-titulo { font-size: calc(15px * var(--fs)); }
+.tablero-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-secondary); }
+.tablero-destacado {
+  grid-column: 1 / -1; min-height: 84px;
+  background: linear-gradient(100deg, rgba(var(--t), .20), rgba(21, 35, 58, .75) 70%);
+  border-color: rgba(var(--t), .45);
+}
+.tablero-destacado .tablero-icon { background: rgb(var(--t)); color: #0E1726; border-color: transparent; }
+.tablero-destacado .tablero-titulo { font-size: calc(17px * var(--fs)); }
+/* Hover solo donde hay mouse; en el celular no se queda pegado */
+@media (hover: hover) {
+  .tablero:hover { background: linear-gradient(180deg, rgba(var(--t), .16), rgba(27, 43, 71, .90)); border-color: rgba(var(--t), .55); transform: translateY(-2px); box-shadow: 0 10px 26px rgba(4,10,22,.45), 0 0 0 1px rgba(var(--t), .25); }
+  .tablero:hover .tablero-icon { transform: scale(1.06); background: rgba(var(--t), .22); }
+  .tablero-destacado:hover { background: linear-gradient(100deg, rgba(var(--t), .30), rgba(27, 43, 71, .90) 70%); }
+  .topbar-btn:hover { background: rgba(91,156,240,.16); border-color: rgba(91,156,240,.6); }
+  .subcomando:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+}
+.tablero:active { transform: scale(.985); }
+/* Foco visible y consistente (teclado) */
+.tablero:focus-visible, .topbar-btn:focus-visible, .subcomando:focus-visible, .suggestion:focus-visible, button:focus-visible { outline: none; box-shadow: var(--ring); }
+.tableros-label, .suggestions-label { text-transform: none; letter-spacing: .02em; font-size: calc(12.5px * var(--fs)); color: var(--text-secondary); }
+@media (max-width: 900px) { .tableros-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .tableros-grid { gap: 10px; }
+  .tablero { padding: 12px; gap: 10px; min-height: 68px; }
+  .tablero-icon { width: 38px; height: 38px; border-radius: 10px; }
+  .tablero-icon svg { width: 20px; height: 20px; }
+  .tablero-sub { -webkit-line-clamp: 2; }
+}
+@media (max-width: 480px) {
+  /* Encabezado: una línea. "Asistente" sobra en el celular. */
+  .topbar-left h2 .t-pre { display: none; }
+  .topbar-left h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tablero { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .tablero-destacado { flex-direction: row; align-items: center; }
+}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -1743,7 +1818,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
           <i class="fas fa-robot"></i>
         </div>
         <div>
-          <h2>Asistente Electronics México</h2>
+          <h2><span class="t-pre">Asistente </span>Electronics México</h2>
           <p>
             <span class="status-dot"></span>
             <span id="status-text">En línea</span>
@@ -1779,48 +1854,41 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
                  sub-comandos. Sustituye al aside.sidebar que existía antes.
                  ============================================================ -->
             <div class="tableros-header">
-              <span class="tableros-label">📋 Categorías</span>
+              <span class="tableros-label">Categorías</span>
             </div>
             <div class="tableros-grid">
-              <button class="tablero" onclick="abrirCategoria('bot')">
-                <div class="tablero-icon">🤖</div>
-                <div class="tablero-titulo">Bot</div>
-                <div class="tablero-sub">Chat · Ayuda · Limpiar</div>
+              <button class="tablero" data-tono="azul" onclick="abrirCategoria('bot')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="3.8" r="1"/><circle cx="9" cy="13.5" r="1"/><circle cx="15" cy="13.5" r="1"/><path d="M9.5 16.5h5"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Bot</span><span class="tablero-sub">Chat · Ayuda · Limpiar</span></span>
               </button>
-              <button class="tablero" onclick="abrirCategoria('inventario')">
-                <div class="tablero-icon">📦</div>
-                <div class="tablero-titulo">Inventario</div>
-                <div class="tablero-sub">Stock · Ventas · Sobreventa</div>
+              <button class="tablero" data-tono="cian" onclick="abrirCategoria('inventario')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Inventario</span><span class="tablero-sub">Stock · Ventas · Sobreventa</span></span>
               </button>
-              <button class="tablero" onclick="abrirCategoria('precios')">
-                <div class="tablero-icon">💰</div>
-                <div class="tablero-titulo">Precios</div>
-                <div class="tablero-sub">Erróneos · Consulta</div>
+              <button class="tablero" data-tono="verde" onclick="abrirCategoria('precios')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Precios</span><span class="tablero-sub">Erróneos · Consulta</span></span>
               </button>
-              <button class="tablero" onclick="abrirCategoria('marketplaces')">
-                <div class="tablero-icon">🔪</div>
-                <div class="tablero-titulo">Killers</div>
-                <div class="tablero-sub">Walmart · Vigentes</div>
+              <button class="tablero" data-tono="rosa" onclick="abrirCategoria('marketplaces')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.3 1.2 1 2 2 2.2C11 8 11 5.5 12 3z"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Killers</span><span class="tablero-sub">Walmart · Vigentes</span></span>
               </button>
-              <button class="tablero" onclick="abrirCategoria('operacion')">
-                <div class="tablero-icon">🧰</div>
-                <div class="tablero-titulo">Operación</div>
-                <div class="tablero-sub">Cancelaciones · WFS · Casos</div>
+              <button class="tablero" data-tono="ambar" onclick="abrirCategoria('operacion')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M9 14l2 2 4-4"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Operación</span><span class="tablero-sub">Cancelaciones · WFS · Casos</span></span>
               </button>
-              <button class="tablero" onclick="abrirCategoria('hojas')">
-                <div class="tablero-icon">📚</div>
-                <div class="tablero-titulo">Hojas</div>
-                <div class="tablero-sub">Todas las pestañas de Site Sheet</div>
+              <button class="tablero" data-tono="violeta" onclick="abrirCategoria('hojas')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Hojas</span><span class="tablero-sub">Todas las pestañas de Site Sheet</span></span>
               </button>
-              <button class="tablero" onclick="abrirCategoria('funciones')">
-                <div class="tablero-icon">⚡</div>
-                <div class="tablero-titulo">Funciones del Sheet</div>
-                <div class="tablero-sub">Las 143 opciones del menú</div>
+              <button class="tablero tablero-destacado" data-tono="azul" onclick="abrirCategoria('funciones')">
+                <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Funciones del Sheet</span><span class="tablero-sub">Las 143 opciones del menú de Site Sheet, para correr desde aquí</span></span>
               </button>
             </div>
 
             <div class="suggestions-header">
-              <span class="suggestions-label">⚡ Atajos rápidos</span>
+              <span class="suggestions-label">Atajos rápidos</span>
               <button class="refresh-atajos-btn" id="refresh-atajos-btn"
                       onclick="renderAtajos(true)" title="Generar nuevos atajos">
                 <i class="fas fa-arrows-rotate"></i>
