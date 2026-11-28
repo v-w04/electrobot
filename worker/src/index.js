@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.12';
+const BOT_VERSION    = 'v8.13';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -2636,8 +2636,12 @@ async function cmdTabla_(chatId, def, textoNorm) {
   await enviar(chatId, def.icono + ' <b>' + esc(def.titulo) + '</b>' + (filtro.length ? ' · filtro: ' + esc(filtro.join(' ')) : '') + '...');
   const t = await cargarTab_(def.libro, def.tab);
   if (!t) {
-    await enviar(chatId, '❌ Sin acceso a <b>' + esc(def.tab) + '</b> (' + LIBROS_BOT[def.libro].nombre + ').' +
-      (def.libro === 'SITE' ? '\n<i>Sheet Site tiene que estar compartido (cualquier persona con el enlace · lector) o con la cuenta de servicio.</i>' : ''));
+    const mot = _csvMotivo.get(def.tab) || '';
+    const queFue = /timeout|abort/i.test(mot) ? 'Google tardó demasiado en contestar (libro grande). Vuelve a intentar en unos segundos.'
+      : /HTTP 4(00|04)/.test(mot) ? 'Google no encontró o no pudo leer esa pestaña (' + esc(mot) + ').'
+      : /HTTP 40[13]|sin permiso/i.test(mot) ? 'Google negó el permiso (' + esc(mot) + '). Revisa que Sheet Site siga compartido como lector con el enlace.'
+      : mot ? 'Motivo: ' + esc(mot) : '';
+    await enviar(chatId, '❌ No pude leer <b>' + esc(def.tab) + '</b> (' + LIBROS_BOT[def.libro].nombre + ').' + (queFue ? '\n<i>' + queFue + '</i>' : ''));
     return;
   }
   const h = t.enc;
@@ -2820,21 +2824,32 @@ async function csv(sheetId, sheetName) {
   return res;
 }
 
+const _csvMotivo = new Map();   // pestaña -> último motivo de falla (para decirlo en el chat)
 async function csvBajar_(sheetId, sheetName) {
+  // Un reintento si fue tiempo agotado o error de Google (5xx/429): una falla suelta no debe parecer "sin acceso".
+  let r1 = await csvBajar1_(sheetId, sheetName);
+  if (!r1 && /timeout|abort|HTTP (429|5\d\d)/i.test(_csvMotivo.get(sheetName) || '')) {
+    await new Promise(function (ok) { setTimeout(ok, 700); });
+    r1 = await csvBajar1_(sheetId, sheetName);
+  }
+  return r1;
+}
+async function csvBajar1_(sheetId, sheetName) {
   try {
     const url = 'https://docs.google.com/spreadsheets/d/'+sheetId+'/gviz/tq?tqx=out:csv&sheet='+
                 encodeURIComponent(sheetName)+'&_='+Date.now();
     const headers = { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' };
     const token = await googleToken();
     if (token) headers['Authorization'] = 'Bearer ' + token;
-    const r = await fetch(url, { signal: AbortSignal.timeout(10000),
+    const r = await fetch(url, { signal: AbortSignal.timeout(15000),
                                  cf: { cacheTtl: 0, cacheEverything: false }, headers: headers });
     if (!r.ok) throw new Error('HTTP '+r.status);
     const txt = await r.text();
     // Sin permiso, Google contesta 200 con la página de login en HTML.
     if (/^\s*<(!doctype|html)/i.test(txt)) throw new Error('sin permiso (HTML de login)');
+    _csvMotivo.delete(sheetName);
     return parseCSV(txt);
-  } catch(e) { console.error('csv ['+sheetName+']: '+e.message); return null; }
+  } catch(e) { _csvMotivo.set(sheetName, String(e && e.message || e)); console.error('csv ['+sheetName+']: '+e.message); return null; }
 }
 
 // ── Token OAuth de la cuenta de servicio (JWT RS256 con WebCrypto) ──
