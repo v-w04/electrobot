@@ -1763,6 +1763,34 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 .msg-bubble .gap { display: block; height: 8px; }
 .message.bot .msg-bubble { line-height: 1.5; }
 #chat-container .message { max-width: min(88%, 980px); }
+/* v48 reporte en el inicio (hoja Reporte de Sheet Site, via /api/reporte) */
+#reporte { order: 3; width: 100%; margin: 0 0 18px; text-align: left; }
+#reporte[hidden] { display: none !important; }
+.rep-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 4px 10px; }
+.rep-head h3 { margin: 0; font-size: calc(17px * var(--fs)); font-weight: 600; color: var(--hud-ink); }
+.rep-cuenta { display: inline-flex; gap: 6px; }
+.rep-cuenta span { border: 1px solid var(--hud-line); border-radius: 999px; padding: 2px 10px; font-size: calc(12px * var(--fs)); background: rgba(15,29,51,.9); color: var(--hud-ink); }
+.rep-hora { margin-left: auto; color: var(--hud-mut); font-size: calc(12px * var(--fs)); }
+.rep-grupo { margin: 12px 4px 6px; color: var(--hud-mut); font-size: calc(12px * var(--fs)); }
+.rep-row { position: relative; border: 1px solid var(--hud-line); border-left: 4px solid var(--hud-line2); border-radius: 14px; background: #0a1322; margin: 0 0 8px; overflow: hidden; }
+.rep-row.ok { border-left-color: #3fb980; }
+.rep-row.warn { border-left-color: #f0b44a; }
+.rep-row.bad { border-left-color: #ff6b4a; }
+.rep-row > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px; padding: 11px 14px; }
+.rep-row > summary::-webkit-details-marker { display: none; }
+.rep-q { font-weight: 600; color: var(--hud-ink); font-size: calc(14px * var(--fs)); flex: 0 1 auto; }
+.rep-a { color: var(--hud-mut); font-size: calc(13px * var(--fs)); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 0; }
+.rep-row[open] .rep-a { display: none; }
+.rep-area { font-size: calc(11px * var(--fs)); color: var(--hud-acc); letter-spacing: .04em; flex: none; }
+.rep-det { padding: 0 14px 12px; color: var(--hud-ink); font-size: calc(13.5px * var(--fs)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rep-det .rep-acc { display: block; margin-top: 8px; color: var(--hud-acc); }
+.rep-row > summary:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: -2px; }
+.rep-accion { margin-top: 12px; border: 1px solid var(--hud-blue); border-radius: 14px; background: rgba(31,107,255,.12); padding: 12px 16px; }
+.rep-accion h4 { margin: 0 0 8px; font-size: calc(14px * var(--fs)); color: var(--hud-ink); }
+.rep-accion p { margin: 0 0 6px; color: var(--hud-ink); font-size: calc(13.5px * var(--fs)); line-height: 1.45; overflow-wrap: anywhere; }
+.rep-accion p:last-child { margin-bottom: 0; }
+.welcome-card.mas .tableros-header, .welcome-card.mas .tableros-grid { order: 4; }
+@media (max-width: 480px) { .rep-row > summary { flex-wrap: wrap; gap: 2px 10px; } .rep-a { flex-basis: 100%; white-space: normal; } }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -1847,6 +1875,15 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                 <span class="mon-t">Precios erróneos hoy</span><span class="mon-s">alertas del día</span>
               </button>
             </div>
+            <section class="reporte" id="reporte" hidden aria-label="Reporte del Sheet">
+              <div class="rep-head">
+                <h3>Reporte</h3>
+                <span class="rep-cuenta" id="rep-cuenta"></span>
+                <span class="rep-hora" id="rep-hora"></span>
+              </div>
+              <div class="rep-lista" id="rep-lista"></div>
+              <div class="rep-accion" id="rep-accion" hidden></div>
+            </section>
             <div class="tableros-header">
               <span class="tableros-label">Categorías</span>
             </div>
@@ -2741,6 +2778,62 @@ document.addEventListener('click', function (ev) {
 cargarMonitores_();
 _monTimer = setInterval(cargarMonitores_, 120000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) cargarMonitores_(); });
+// v48: Reporte del inicio = hoja "Reporte" de Sheet Site (worker /api/reporte). Se vuelve a leer cada 60 s y al volver a la pestana.
+// Orden fijo de ella: primero lo bien, luego avisos, al final lo rojo y los pasos de ACCION. Sin PIN o con error queda oculto.
+var _repTimer = null;
+async function cargarReporte_() {
+  const caja = document.getElementById('reporte');
+  const welcome = document.getElementById('welcome-card');
+  if (!caja || !welcome || welcome.offsetParent === null) return;
+  try {
+    if (!navigator.onLine) return;
+    const headers = {};
+    let pin = ''; try { pin = localStorage.getItem('em-bot-pin') || ''; } catch (e) {}
+    if (pin) headers['X-Access-Token'] = pin;
+    const ctl = new AbortController(); const corte = setTimeout(function () { ctl.abort(); }, 25000);
+    const r = await fetch(WORKER_URL.replace(/\/api\/query$/, '/api/reporte'), { headers: headers, signal: ctl.signal });
+    clearTimeout(corte);
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d || !Array.isArray(d.filas)) return;
+    const el = function (tag, cls, txt) { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
+    const lista = document.getElementById('rep-lista'); lista.textContent = '';
+    const grupos = [['ok', '\u2705 Bien'], ['warn', '\u26A0\uFE0F Avisos'], ['bad', '\u274C Por resolver']];
+    grupos.forEach(function (g) {
+      const fs = d.filas.filter(function (f) { return f.estado === g[0]; });
+      if (!fs.length) return;
+      lista.appendChild(el('div', 'rep-grupo', g[1] + ' (' + fs.length + ')'));
+      fs.forEach(function (f) {
+        const det = el('details', 'rep-row ' + g[0]);
+        if (g[0] !== 'ok') det.open = true;
+        const sm = el('summary');
+        sm.appendChild(el('span', 'rep-q', f.pregunta));
+        sm.appendChild(el('span', 'rep-a', String(f.respuesta || '').replace(/\s*\n\s*/g, ' \u00B7 ')));
+        if (f.area) sm.appendChild(el('span', 'rep-area', f.area));
+        det.appendChild(sm);
+        const cuerpo = el('div', 'rep-det', f.respuesta || '');
+        if (f.accion) cuerpo.appendChild(el('span', 'rep-acc', '\u26A1 ' + f.accion));
+        det.appendChild(cuerpo);
+        lista.appendChild(det);
+      });
+    });
+    const c = d.cuenta || {};
+    const cu = document.getElementById('rep-cuenta'); cu.textContent = '';
+    [['\u2705', c.ok], ['\u26A0\uFE0F', c.warn], ['\u274C', c.bad]].forEach(function (x) { cu.appendChild(el('span', '', x[0] + ' ' + (x[1] || 0))); });
+    document.getElementById('rep-hora').textContent = d.actualizado ? ('Actualizado ' + d.actualizado) : '';
+    const ac = document.getElementById('rep-accion'); ac.textContent = '';
+    if (Array.isArray(d.pasos) && d.pasos.length) {
+      ac.appendChild(el('h4', '', '\u26A1 Acci\u00F3n'));
+      d.pasos.forEach(function (p) { ac.appendChild(el('p', '', p)); });
+      ac.hidden = false;
+    } else ac.hidden = true;
+    caja.hidden = false;
+  } catch (e) { /* sin reporte: queda como estaba */ }
+}
+cargarReporte_();
+_repTimer = setInterval(cargarReporte_, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) cargarReporte_(); });
+
 var _ultimoDia = '';
 function selloHora_(d) { try { return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } }
 function etiquetaDia_(d) {

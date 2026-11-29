@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.16';
+const BOT_VERSION    = 'v8.17';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -215,6 +215,17 @@ export default {
         return jsonCors({ error: 'Demasiadas consultas seguidas.' }, 429);
       }
       return jsonCors(await resumenMonitores_());
+    }
+
+    // ── GET /api/reporte: la hoja "Reporte" de Sheet Site tal cual, para el inicio de la app web (v8.17).
+    // Misma proteccion que /api/resumen (PIN + limite de uso). Cache de 45 s: el Sheet la reescribe cada pocos minutos.
+    if (url.pathname === '/api/reporte' && request.method === 'GET') {
+      if (!pinValido_(request, env)) return jsonCors({ error: 'PIN requerido', pin: true }, 401);
+      if (!limiteUso_((request.headers.get('CF-Connecting-IP') || 'x') + ':rep')) {
+        return jsonCors({ error: 'Demasiadas consultas seguidas.' }, 429);
+      }
+      const rep = await reporteHoja_();
+      return jsonCors(rep, rep.error ? 502 : 200);
     }
 
     if (request.method === 'GET') {
@@ -3311,6 +3322,76 @@ const _webBuffer = new Map();
 // ============================================================
 // RESUMEN PARA LA FRANJA DE MONITORES (v8.14)
 // ============================================================
+// ============================================================
+// REPORTE DEL INICIO (v8.17): lee la hoja "Reporte" y la entrega ordenada (OK, AVISO, FALLA) + los pasos de ACCION
+// ============================================================
+function parseCSVMultilinea_(text) {
+  const filas = []; let fila = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { fila.push(cur.trim()); cur = ''; }
+    else if (c === '\n') { fila.push(cur.trim()); filas.push(fila); fila = []; cur = ''; }
+    else if (c !== '\r') cur += c;
+  }
+  if (cur || fila.length) { fila.push(cur.trim()); filas.push(fila); }
+  return filas.filter(function (f) { return f.length > 1; });
+}
+async function csvMultilinea_(sheetId, sheetName) {
+  for (let intento = 0; intento < 2; intento++) {
+    try {
+      const url = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/gviz/tq?tqx=out:csv&sheet=' +
+                  encodeURIComponent(sheetName) + '&_=' + Date.now();
+      const headers = { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' };
+      const token = await googleToken();
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const r = await fetch(url, { signal: AbortSignal.timeout(15000), cf: { cacheTtl: 0, cacheEverything: false }, headers: headers });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const txt = await r.text();
+      if (/^\s*<(!doctype|html)/i.test(txt)) throw new Error('sin permiso (HTML de login)');
+      return parseCSVMultilinea_(txt);
+    } catch (e) {
+      console.error('csvMultilinea [' + sheetName + ']: ' + e.message);
+      if (intento === 0) await new Promise(function (ok) { setTimeout(ok, 700); });
+    }
+  }
+  return null;
+}
+let _reporteCache = { t: 0, datos: null };
+async function reporteHoja_() {
+  const ahora = Date.now();
+  if (_reporteCache.datos && ahora - _reporteCache.t < 45000) return Object.assign({}, _reporteCache.datos, { cache: true });
+  // La hoja Reporte trae celdas de varias lineas (ACCION, RESPUESTA): el lector comun parte por renglon, aqui no.
+  const datos0 = await csvMultilinea_(ID.SITE, 'Reporte');
+  if (!datos0) return { error: 'sin acceso a la hoja Reporte' };
+  const h = filaEncabezados(datos0, 'PREGUNTA');
+  if (!h) return { error: 'en la hoja Reporte no encuentro la columna PREGUNTA' };
+  const cols = { area: ['AREA'], pregunta: ['PREGUNTA'], respuesta: ['RESPUESTA'], estado: ['ESTADO'], accion: ['ACCION'], act: ['ACTUALIZADO'] };
+  const r = { filas: datos0.slice(h.idx + 1), c: {} };
+  Object.keys(cols).forEach(function (k) { r.c[k] = colPor(h.fila, cols[k]); });
+  if (r.c.pregunta < 0 || r.c.respuesta < 0) return { error: 'en la hoja Reporte faltan las columnas PREGUNTA o RESPUESTA' };
+  const cel = function (f, k) { return r.c[k] >= 0 ? String(f[r.c[k]] || '').trim() : ''; };
+  const tipo = function (e) { return e.indexOf('\u274C') !== -1 ? 'bad' : (e.indexOf('\u26A0') !== -1 ? 'warn' : (e.indexOf('\u2705') !== -1 ? 'ok' : '')); };
+  const filas = [];
+  let pasos = [], pasosTipo = '', act = '';
+  r.filas.forEach(function (f) {
+    const pregunta = cel(f, 'pregunta'), respuesta = cel(f, 'respuesta');
+    if (!pregunta && !respuesta) return;
+    const a = cel(f, 'act'); if (a > act) act = a;
+    const area = cel(f, 'area');
+    if (/^acci/i.test(area)) { pasos = respuesta.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); pasosTipo = tipo(cel(f, 'estado')); return; }
+    filas.push({ area: area, pregunta: pregunta, respuesta: respuesta, estado: tipo(cel(f, 'estado')), accion: cel(f, 'accion') });
+  });
+  const cuenta = { ok: 0, warn: 0, bad: 0 };
+  filas.forEach(function (x) { if (cuenta[x.estado] !== undefined) cuenta[x.estado]++; });
+  const datos = { filas: filas, pasos: pasos, pasosTipo: pasosTipo, cuenta: cuenta, actualizado: act, hora: new Date().toISOString(), cache: false };
+  _reporteCache = { t: ahora, datos: datos };
+  return datos;
+}
+
 let _resumenCache = { t: 0, datos: null };
 async function resumenMonitores_() {
   const ahora = Date.now();
