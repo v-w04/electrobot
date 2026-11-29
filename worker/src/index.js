@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.14';
+const BOT_VERSION    = 'v8.15';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -2628,6 +2628,12 @@ function conteoCol_(h, filas, alias) {
   claves.sort(function (a, b) { return cuenta[b] - cuenta[a]; });
   return String(h[i]).trim() + ': ' + claves.slice(0, 8).map(function (k) { return k + ' ' + cuenta[k]; }).join(' · ');
 }
+function filaVals_(r, idxs) {
+  return idxs.map(function (i) {
+    const v = String(r[i] == null ? '' : r[i]).trim();
+    return v ? (v.length > 42 ? v.slice(0, 42) + '…' : v) : '–';
+  }).join(' · ');
+}
 function filaCols_(h, r, idxs, max) {
   const partes = [];
   idxs.forEach(function (i) {
@@ -2690,7 +2696,10 @@ async function cmdTabla_(chatId, def, textoNorm) {
   tg += '━━━━━━━━━━━━━━━━━\n\n';
   const lim = pg.todo ? (esWeb(chatId) ? 400 : 60) : (esWeb(chatId) ? 40 : 12);
   const ini = (pg.pag - 1) * lim;
-  filas.slice(ini, ini + lim).forEach(function (r, i) { tg += (ini + i + 1) + '. ' + esc(filaCols_(h, r, idxs, 9)) + '\n\n'; });
+  // v8.15: el nombre de cada columna sale UNA vez (renglon "Columnas") y cada fila trae solo sus valores, en ese orden ("–" si esta vacio).
+  const idxs9 = idxs.slice(0, 9);
+  tg += '📋 <i>Columnas: ' + esc(idxs9.map(function (i) { return String(h[i]).trim(); }).join(' · ')) + '</i>\n\n';
+  filas.slice(ini, ini + lim).forEach(function (r, i) { tg += (ini + i + 1) + '. ' + esc(filaVals_(r, idxs9)) + '\n\n'; });
   if (ini >= filas.length) tg += 'No hay página ' + pg.pag + ' (son ' + Math.ceil(filas.length / lim) + ').';
   else if (ini + lim < filas.length) {
     const base = textoNorm.replace(/\bpag(?:ina)?\s*\d+\b/, ' ').replace(/\b(todo|todos|todas|completo|completa)\b/g, ' ').replace(/\s+/g, ' ').trim();
