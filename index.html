@@ -1754,6 +1754,11 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
   .welcome-card .suggestions { grid-template-columns: 1fr; }
   .monitor { padding: 8px 12px !important; }
 }
+/* v46 inicio: una sola columna centrada (la conversacion sigue a todo el ancho) */
+#welcome-card { max-width: 900px !important; width: 100% !important; margin-left: auto !important; margin-right: auto !important; align-items: center; }
+#welcome-card.mas { max-width: 1200px !important; }
+#welcome-card .monitores { justify-content: center; }
+#welcome-card .mas-btn { align-self: center; }
 </style>
 </head>
 <body class="notranslate" translate="no">
