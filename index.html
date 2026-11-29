@@ -1720,20 +1720,20 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 .welcome-title { font-size: calc(30px * var(--fs)) !important; margin: 6px 0 16px !important; }
 #composer-slot-welcome { order: 1; max-width: 720px; }
 #composer-slot-welcome .composer-input-wrap { background: #0f1d33 !important; border: 1px solid var(--hud-line2) !important; padding-block: 4px; }
-.monitores { order: 2; display: flex !important; flex-wrap: wrap; justify-content: center; gap: 8px !important; max-width: 720px; width: 100%; margin: 4px 0 18px !important; }
+.monitores { order: 2; display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 8px !important; max-width: 720px; width: 100%; margin: 4px 0 18px !important; }
 .monitores[hidden] { display: none !important; }
 .monitor { flex: 0 1 auto; display: inline-flex !important; align-items: baseline; gap: 8px; padding: 9px 16px !important; border-radius: 999px !important; background: rgba(15,29,51,.9) !important; border: 1px solid var(--hud-line) !important; clip-path: none !important; }
 .monitor::before { display: none !important; }
 .monitor > span { padding: 0 !important; display: inline !important; }
 .mon-n { font-size: calc(18px * var(--fs)) !important; padding: 0 !important; }
 .mon-t { margin: 0 !important; font-weight: 500 !important; font-size: calc(13px * var(--fs)); color: var(--hud-mut); }
-.mon-s { display: none !important; }
+.monitor > span.mon-s { display: none !important; }
 .welcome-card .suggestions-header { display: none; order: 5; }
-.welcome-card .suggestions { order: 4; max-width: 720px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.welcome-card .suggestions { order: 4; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .welcome-card:not(.mas) .suggestion:nth-child(n+5) { display: none; }
 .welcome-card:not(.mas) .suggestion .sg-sub { display: none; }
 .welcome-card .tableros-header, .welcome-card .tableros-grid { display: none; }
-.welcome-card .mas-btn { order: 7; margin: 18px 0 8px; border: 1px solid var(--hud-line2); background: transparent; color: var(--hud-acc); border-radius: 999px; padding: 9px 20px; font: inherit; font-size: calc(13px * var(--fs)); cursor: pointer; }
+.welcome-card .mas-btn { order: 7; align-self: flex-start; margin: 18px 0 8px; border: 1px solid var(--hud-line2); background: transparent; color: var(--hud-acc); border-radius: 999px; padding: 9px 20px; font: inherit; font-size: calc(13px * var(--fs)); cursor: pointer; }
 .welcome-card .mas-btn:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
 @media (hover: hover) { .welcome-card .mas-btn:hover { background: rgba(31,123,255,.16); } }
 .welcome-card.mas .tableros-header { display: flex; order: 3; }
