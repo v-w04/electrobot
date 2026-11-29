@@ -101,25 +101,16 @@
    - Sin rojo M (solo azules)
    ════════════════════════════════════════════════════════════════ */
 
-/* Botones primarios: BMW Blue plano, sin gradiente */
-.send-btn,
-.mobile-menu-btn {
+/* Botones primarios: BMW Blue plano, sin gradiente */.send-btn {
   background: var(--primary) !important;
   border: none !important;
   box-shadow: 0 4px 12px rgba(28, 105, 212, 0.30) !important;
-}
-.send-btn:hover,
-.mobile-menu-btn:hover {
+}.send-btn:hover {
   background: var(--primary-dark) !important;
   box-shadow: 0 6px 16px rgba(28, 105, 212, 0.42) !important;
 }
 
-/* Tipografía display BMW — pesada para títulos */
-.welcome-title,
-.logo-text h1,
-.modal-title,
-.sheet-title,
-.nav-title,
+/* Tipografía display BMW — pesada para títulos */.welcome-title,
 .topbar h2 {
   font-weight: 700 !important;
   letter-spacing: 0 !important;
@@ -127,20 +118,12 @@
 
 /* Tipografía body BMW — ligera 300 para texto secundario.
    NO se aplica a .msg-bubble (las burbujas de chat necesitan peso
-   normal para legibilidad de listas largas con datos). */
-.welcome-subtitle,
-.logo-text p,
+   normal para legibilidad de listas largas con datos). */.welcome-subtitle,
 .suggestion .sg-sub {
   font-weight: 300 !important;
 }
 
 /* Links UPPERCASE estilo "LEARN MORE" — usados en el header de Atajos */
-.atajos-header > span,
-.atajos-section-label {
-  text-transform: uppercase !important;
-  letter-spacing: 1.5px !important;
-  font-weight: 700 !important;
-}
 
 /* Scrollbars sutiles azulados */
 *::-webkit-scrollbar-thumb { background: var(--border-strong) !important; }
@@ -250,18 +233,6 @@ body {
 .sidebar::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
 
 /* Logo */
-.logo-container {
-  display: flex; align-items: center; gap: 12px;
-  margin-bottom: 32px; padding-bottom: 24px;
-  border-bottom: 1px solid var(--border-color) !important;
-}
-.logo-img {
-  width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
-  border: 2px solid var(--primary) !important;
-  cursor: pointer; transition: opacity 0.2s;
-  animation: logoBreathing 5s ease-in-out infinite;
-}
-.logo-img:hover { opacity: 0.8; animation-play-state: paused; }
 @keyframes logoBreathing {
   0%, 100% {
     box-shadow: 0 0 8px rgba(59, 130, 246, 0.4), 0 0 16px rgba(59, 130, 246, 0.2);
@@ -272,29 +243,8 @@ body {
     border-color: rgba(59, 130, 246, 1); transform: scale(1.05);
   }
 }
-body.girly-mode .logo-img {
-  border-color: #BA8FFF !important;
-  animation: logoBreathingGirly 5s ease-in-out infinite;
-}
-@keyframes logoBreathingGirly {
-  0%, 100% {
-    box-shadow: 0 0 8px rgba(186, 143, 255, 0.4), 0 0 16px rgba(186, 143, 255, 0.2);
-    border-color: rgba(186, 143, 255, 0.8); transform: scale(1);
-  }
-  50% {
-    box-shadow: 0 0 16px rgba(186, 143, 255, 0.6), 0 0 32px rgba(186, 143, 255, 0.3), 0 0 48px rgba(219, 112, 147, 0.2);
-    border-color: rgba(186, 143, 255, 1); transform: scale(1.05);
-  }
-}
-.logo-text h1 { font-size: calc(18px * var(--fs)); font-weight: 700; color: var(--text-primary); }
-.logo-text p  { font-size: calc(12px * var(--fs)); color: var(--text-secondary); }
 
 /* Botones del sidebar (mismo patrón que topbar-btn de la intranet) */
-.sidebar-controls {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  margin-bottom: 20px; padding-bottom: 20px;
-  border-bottom: 1px solid var(--border-color);
-}
 .topbar-btn {
   padding: 12px 16px;
   background: rgba(59, 130, 246, 0.1);
@@ -323,57 +273,8 @@ body.girly-mode .logo-img {
 }
 
 /* Botón Instalar PWA */
-.install-btn {
-  width: 100%;
-  padding: 12px 16px;
-  margin-bottom: 20px;
-  background: linear-gradient(135deg, var(--success), #059669);
-  border: none !important;
-  border-radius: 8px;
-  color: white;
-  font-weight: 700;
-  font-size: calc(13px * var(--fs));
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  transition: all 0.3s;
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif !important;
-}
-.install-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
-}
-.install-btn i { font-size: calc(16px * var(--fs)); }
-body.girly-mode .install-btn {
-  background: linear-gradient(135deg, #BA8FFF, #DB7093);
-}
-body.girly-mode .install-btn:hover {
-  box-shadow: 0 4px 12px rgba(186, 143, 255, 0.5);
-}
 
 /* Live time indicator */
-.live-indicator {
-  padding: 12px;
-  margin-bottom: 16px;
-  background: rgba(59, 130, 246, 0.1);
-  border-radius: 8px;
-  border-left: 3px solid var(--primary);
-  display: flex; align-items: center; gap: 8px;
-}
-.pulse-indicator {
-  width: 8px; height: 8px;
-  background: var(--primary);
-  border-radius: 50%; position: relative;
-  animation: livePulse 2s ease-in-out infinite;
-}
-.pulse-indicator::before {
-  content: ''; position: absolute;
-  width: 100%; height: 100%; border-radius: 50%;
-  background: var(--primary);
-  animation: ripple 2s ease-out infinite;
-}
 @keyframes livePulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.2); opacity: 0.8; }
@@ -382,59 +283,13 @@ body.girly-mode .install-btn:hover {
   0% { transform: scale(1); opacity: 1; }
   100% { transform: scale(3); opacity: 0; }
 }
-body.girly-mode .pulse-indicator,
-body.girly-mode .pulse-indicator::before { background: #BA8FFF; }
-.live-indicator-label {
-  font-size: calc(11px * var(--fs)); color: var(--text-secondary);
-  text-transform: uppercase; letter-spacing: 0.5px;
-}
-.live-indicator-value {
-  font-size: calc(13px * var(--fs)); color: var(--primary); font-weight: 600;
-}
 
 /* Navegación del sidebar */
 /* Bloques del sidebar — cada sección queda visualmente separada de la
    anterior con una línea divisoria sutil (degradado que se desvanece a los
    bordes). El título tiene una barrita de color azul a la izquierda que
    ayuda a delimitarlo del bloque anterior. */
-.nav-section {
-  margin-bottom: 18px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid transparent;
-  /* Línea divisoria estilo "fade out" en los bordes */
-  border-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(56, 189, 248, 0.18) 20%,
-    rgba(56, 189, 248, 0.18) 80%,
-    transparent 100%
-  ) 1;
-}
 /* La última sección no necesita línea inferior (no hay nada después) */
-.nav-section:last-child {
-  border-bottom: none;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-}
-.nav-title {
-  font-size: calc(10px * var(--fs));
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: var(--text-primary);
-  margin-bottom: 10px;
-  padding: 4px 12px 4px 14px;
-  opacity: 0.92;
-  /* Barrita de color azul a la izquierda del título */
-  border-left: 3px solid var(--primary);
-  background: linear-gradient(
-    90deg,
-    rgba(56, 189, 248, 0.10) 0%,
-    rgba(56, 189, 248, 0.02) 60%,
-    transparent 100%
-  );
-  border-radius: 0 6px 6px 0;
-}
 .nav-item {
   display: flex; align-items: center; gap: 11px;
   padding: 10px 12px; border-radius: 8px; cursor: pointer;
@@ -607,9 +462,6 @@ body.composer-on-top .chat-main { padding-bottom: 16px; }
 @keyframes avatarGlow {
   0%, 100% { box-shadow: 0 0 0 4px rgba(28,105,212,0.14), 0 0 22px rgba(56,130,246,0.40), inset 0 2px 8px rgba(255,255,255,0.10); }
   50%      { box-shadow: 0 0 0 5px rgba(28,105,212,0.22), 0 0 38px rgba(56,130,246,0.65), inset 0 2px 10px rgba(255,255,255,0.15); }
-}
-.welcome-emoji {  /* compat: por si queda algún emoji suelto */
-  font-size: calc(40px * var(--fs));
 }
 .welcome-title {
   font-size: calc(23px * var(--fs)); font-weight: 700;
@@ -1116,12 +968,6 @@ body.composer-on-top .chat-main { padding-bottom: 16px; }
   flex-shrink: 0;
   margin-top: 2px;
 }
-body.girly-mode .info-box {
-  background: rgba(186, 143, 255, 0.08);
-  border-color: rgba(186, 143, 255, 0.25);
-  border-left-color: #BA8FFF !important;
-}
-body.girly-mode .info-box i { color: #BA8FFF; }
 
 .filter-label {
   display: flex; align-items: center; gap: 8px;
@@ -1247,30 +1093,6 @@ body.girly-mode .info-box i { color: #BA8FFF; }
   color: var(--text-primary);
 }
 
-body.girly-mode .modal-panel {
-  background: linear-gradient(135deg, #1a0b2e 0%, #0f0520 100%);
-  border-color: rgba(186, 143, 255, 0.5) !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
-              0 0 40px rgba(186, 143, 255, 0.2);
-}
-body.girly-mode .modal-header h3 i,
-body.girly-mode .filter-label i,
-body.girly-mode .filter-hint code { color: #BA8FFF; }
-body.girly-mode .quick-dates button.active,
-body.girly-mode .btn-primary {
-  background: linear-gradient(135deg, #8B5CF6, #BA8FFF);
-  border-color: #BA8FFF !important;
-}
-body.girly-mode .quick-dates button:hover {
-  border-color: #BA8FFF !important;
-  color: #BA8FFF;
-}
-body.girly-mode .filter-section input:focus,
-body.girly-mode .date-field input:focus {
-  border-color: #BA8FFF !important;
-  box-shadow: 0 0 0 3px rgba(186, 143, 255, 0.2);
-}
-
 @media (max-width: 480px) {
   /* Modal estilo bottom-sheet: anclado abajo, más cómodo para el pulgar */
   .modal-overlay { padding: 0; align-items: flex-end; }
@@ -1308,42 +1130,9 @@ body.girly-mode .date-field input:focus {
 /* ============================================================
    MOBILE MENU
    ============================================================ */
-.mobile-menu-btn {
-  display: none;
-  position: fixed;
-  /* Respetar el notch/dynamic island/barra de status del iPhone */
-  top: calc(env(safe-area-inset-top, 0px) + 12px);
-  left: calc(env(safe-area-inset-left, 0px) + 14px);
-  z-index: 300;
-  width: 42px; height: 42px;
-  border-radius: 11px;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  border: none !important;
-  color: white; font-size: calc(17px * var(--fs)); cursor: pointer;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-  transition: all 0.3s;
-  align-items: center; justify-content: center;
-}
-.mobile-menu-btn:active { transform: scale(0.93); }
-body.girly-mode .mobile-menu-btn {
-  background: linear-gradient(135deg, #8B5CF6, #BA8FFF);
-  box-shadow: 0 4px 12px rgba(186, 143, 255, 0.5);
-}
 
 /* Overlay oscuro detrás del sidebar abierto (solo móvil) */
-.sidebar-overlay {
-  display: none;
-  position: fixed; inset: 0;
-  /* Negro semi-transparente sólido. SIN blur: cuando lo tenía, el sidebar
-     se veía borroso aun siendo opaco porque el blur de esta capa afectaba
-     toda la composición en algunos navegadores. */
-  background: rgba(0, 0, 0, 0.65);
-  z-index: 150;
-  animation: modalFadeIn 0.2s ease;
-}
-@media (min-width: 769px) {
-  .sidebar-overlay, .sidebar-overlay.active { display: none !important; }
-}
+
 
 /* ============================================================
    TABLEROS DE CATEGORÍAS — reemplazan el sidebar.
@@ -1478,8 +1267,6 @@ body.girly-mode .mobile-menu-btn {
      sin desperdiciar espacio horizontal. */
   :root { --fs: 1.15; }
 
-  .mobile-menu-btn { display: flex; }
-
   /* Burbujas más anchas y con menos padding para que no rompan línea. */
   .message { max-width: 96%; gap: 8px; }
   .msg-bubble { padding: 10px 13px; }
@@ -1515,7 +1302,6 @@ body.girly-mode .mobile-menu-btn {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
   }
   .sidebar.active { transform: translateX(0); }
-  .sidebar-overlay.active { display: block; }
   .main-content { margin-left: 0 !important; padding-top: 0 !important; }
 
   /* Topbar compacto: deja sitio al botón hamburguesa sin desperdiciar altura.
@@ -1558,7 +1344,6 @@ body.girly-mode .mobile-menu-btn {
     margin: 0 auto 10px;
     font-size: calc(28px * var(--fs));
   }
-  .welcome-emoji { font-size: calc(34px * var(--fs)); margin-bottom: 6px; }
   .welcome-title { font-size: calc(17px * var(--fs)); margin-bottom: 2px; }
   .welcome-subtitle { font-size: calc(11px * var(--fs)); margin-bottom: 12px; }
   #composer-slot-welcome { margin-bottom: 14px; }
@@ -1570,91 +1355,6 @@ body.girly-mode .mobile-menu-btn {
   .topbar-actions .topbar-btn i { font-size: calc(15px * var(--fs)); }
 }
 
-/* ============================================================
-   GIRLY MODE (mismo patrón que la intranet)
-   ============================================================ */
-body.girly-mode {
-  background: linear-gradient(135deg, #0a0015 0%, #1a0b2e 50%, #0f0520 100%) !important;
-}
-body.girly-mode .sidebar {
-  background: rgba(10, 0, 21, 0.85) !important;
-  border-color: rgba(139, 92, 246, 0.5) !important;
-  box-shadow: 0 0 30px rgba(139, 92, 246, 0.3) !important;
-}
-body.girly-mode .topbar,
-body.girly-mode .chat-frame {
-  background: rgba(15, 5, 32, 0.92) !important;
-  border-color: rgba(186, 143, 255, 0.5) !important;
-}
-body.girly-mode .particle {
-  background: rgba(186, 143, 255, 0.8);
-  box-shadow: 0 0 6px rgba(186, 143, 255, 0.8);
-}
-body.girly-mode .bot-avatar,
-body.girly-mode .message.bot .msg-avatar,
-body.girly-mode .nav-item.active,
-body.girly-mode .send-btn,
-body.girly-mode .message.user .msg-bubble {
-  background: linear-gradient(135deg, #8B5CF6, #BA8FFF) !important;
-  box-shadow: 0 4px 12px rgba(186, 143, 255, 0.4) !important;
-}
-body.girly-mode .message.user .msg-bubble {
-  border-color: #BA8FFF !important;
-}
-body.girly-mode .topbar-btn {
-  background: rgba(186, 143, 255, 0.1);
-  border-color: #BA8FFF !important;
-  color: #BA8FFF;
-}
-/* Separadores y títulos del sidebar en modo Girly — púrpura coherente */
-body.girly-mode .nav-section {
-  border-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(186, 143, 255, 0.25) 20%,
-    rgba(186, 143, 255, 0.25) 80%,
-    transparent 100%
-  ) 1;
-}
-body.girly-mode .nav-title {
-  border-left-color: #BA8FFF !important;
-  background: linear-gradient(
-    90deg,
-    rgba(186, 143, 255, 0.12) 0%,
-    rgba(186, 143, 255, 0.02) 60%,
-    transparent 100%
-  ) !important;
-}
-body.girly-mode .topbar-btn:hover {
-  background: #BA8FFF; color: white;
-  box-shadow: 0 4px 12px rgba(186, 143, 255, 0.4);
-}
-body.girly-mode .composer-input-wrap:focus-within {
-  border-color: #BA8FFF !important;
-  box-shadow: 0 0 0 3px rgba(186, 143, 255, 0.2);
-}
-body.girly-mode .suggestion:hover {
-  background: rgba(186, 143, 255, 0.15);
-  border-color: #BA8FFF !important;
-  box-shadow: 0 4px 12px rgba(186, 143, 255, 0.2);
-}
-body.girly-mode .suggestion i,
-body.girly-mode .live-indicator-value,
-body.girly-mode .nav-item:hover {
-  color: #BA8FFF;
-}
-body.girly-mode .nav-item:hover {
-  background: rgba(186, 143, 255, 0.1);
-}
-body.girly-mode .live-indicator {
-  background: rgba(186, 143, 255, 0.1);
-  border-left-color: #BA8FFF;
-}
-body.girly-mode .status-dot {
-  background: #DB7093;
-  box-shadow: 0 0 8px #DB7093;
-}
-body.girly-mode .typing span { background: #BA8FFF; }
 
 /* ============================================================
    MEJORAS v2.7 — accesibilidad, movimiento reducido, copiar
@@ -1703,8 +1403,9 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
   *, *::before, *::after {
     animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important; scroll-behavior: auto !important;
-  }
-  .particula, .particle, #particulas, .particles { display: none !important; }
+  }.particle,
+#particulas,
+.particles { display: none !important; }
 }
 
 /* ============================================================
@@ -1781,6 +1482,25 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
   .tablero { flex-direction: column; align-items: flex-start; gap: 8px; }
   .tablero-destacado { flex-direction: row; align-items: center; }
 }
+
+/* v34 — atajos con el mismo lenguaje que las tarjetas: mosaico tintado, no bloque azul saturado */
+.suggestion .sg-icon {
+  background: rgba(91,156,240,.14); color: rgb(var(--tono-azul));
+  border: 1px solid rgba(91,156,240,.30); box-shadow: none;
+}
+.suggestion-guide .sg-icon {
+  background: rgba(var(--tono-violeta), .14); color: rgb(var(--tono-violeta));
+  border: 1px solid rgba(var(--tono-violeta), .32); box-shadow: none;
+}
+@media (hover: hover) {
+  .suggestion:hover .sg-icon { background: rgba(91,156,240,.24); }
+  .suggestion-guide:hover .sg-icon { background: rgba(var(--tono-violeta), .26); }
+}
+/* v34 — icono de la ventana de categoría */
+.modal-icono { --t: var(--tono-azul); display: inline-flex; margin-right: 10px; vertical-align: middle; }
+.modal-icono .tablero-icon { width: 34px; height: 34px; border-radius: 10px; }
+.modal-icono .tablero-icon svg { width: 18px; height: 18px; }
+.modal-panel-categoria .subcomando { border-radius: 10px; }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2464,22 +2184,9 @@ function actualizarReloj() {
   if (el) el.textContent = t;
 }
 
-/* ============================================================
-   GIRLY MODE
-   ============================================================ */
-function toggleGirlyMode() {
-  const isGirly = document.body.classList.toggle('girly-mode');
-  localStorage.setItem('em-bot-girly', isGirly ? '1' : '0');
-  const icon = document.querySelector('#toggle-theme i');
-  if (icon) icon.className = isGirly ? 'fas fa-heart' : 'fas fa-times';
-}
-function aplicarGirlyGuardado() {
-  if (localStorage.getItem('em-bot-girly') === '1') {
-    document.body.classList.add('girly-mode');
-    const icon = document.querySelector('#toggle-theme i');
-    if (icon) icon.className = 'fas fa-heart';
-  }
-}
+// Limpieza (v35): el modo rosa se quitó; borra la marca vieja si existía.
+try { localStorage.removeItem('em-bot-girly'); } catch (e) {}
+if (document.body) document.body.classList.remove('girly-mode');
 
 /* ============================================================
    MOBILE MENU
@@ -2595,7 +2302,15 @@ const CATEGORIAS = {
 function abrirCategoria(catId) {
   const cat = CATEGORIAS[catId];
   if (!cat) return;
-  document.getElementById('modal-categoria-icon').textContent = cat.icon;
+  (function () {
+    const dest = document.getElementById('modal-categoria-icon');
+    const src = document.querySelector('.tablero[onclick="abrirCategoria(\'' + catId + '\')"]');
+    if (src && src.querySelector('.tablero-icon')) {
+      dest.className = 'modal-icono';
+      dest.style.setProperty('--t', 'var(--tono-' + (src.getAttribute('data-tono') || 'azul') + ')');
+      dest.innerHTML = src.querySelector('.tablero-icon').outerHTML;
+    } else { dest.className = ''; dest.textContent = cat.icon; }
+  })();
   document.getElementById('modal-categoria-nombre').textContent = cat.nombre;
   const grid = document.getElementById('subcomandos-grid');
   grid.innerHTML = '';
@@ -3072,7 +2787,9 @@ function renderAtajosHTML(cont, sel) {
 let _autoRefreshTimer = null;
 
 function autoRefreshAtajos() {
+  // v34: los atajos ya NO cambian solos (se movian mientras ibas a tocarlos). Solo con el boton "Nuevos".
   detenerAutoRefresh();
+  return;
   _autoRefreshTimer = setInterval(() => {
     // No refrescar si la pestaña está oculta
     if (document.hidden) return;
@@ -3145,7 +2862,6 @@ window.addEventListener('load', () => {
     if (!b.getAttribute('aria-label') && !b.textContent.trim() && b.title) b.setAttribute('aria-label', b.title);
   });
   generarParticulas();
-  aplicarGirlyGuardado();
   actualizarReloj();
   setInterval(actualizarReloj, 1000);
   renderAtajos();
