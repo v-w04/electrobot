@@ -2374,6 +2374,18 @@ function scrollToBottom() {
   requestAnimationFrame(() => { chatMain.scrollTop = chatMain.scrollHeight; });
 }
 
+// v35: una respuesta larga (decenas de filas) se muestra desde su PRINCIPIO, no desde el final.
+// Si cabe en pantalla, se baja al final como siempre.
+function scrollAlMensaje(msg) {
+  requestAnimationFrame(() => {
+    const alto = msg.offsetHeight, visible = chatMain.clientHeight;
+    if (alto > visible * 0.9) {
+      const r = msg.getBoundingClientRect(), c = chatMain.getBoundingClientRect();
+      chatMain.scrollTop += (r.top - c.top) - 12;
+    } else { chatMain.scrollTop = chatMain.scrollHeight; }
+  });
+}
+
 function autoResize() {
   messageInput.style.height = 'auto';
   messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
@@ -2474,7 +2486,7 @@ function addBotMessage(html) {
     else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); listo(); } catch (e) {} ta.remove(); }
   });
   chatContainer.appendChild(msg);
-  scrollToBottom();
+  scrollAlMensaje(msg);
 }
 
 function addTypingIndicator() {

@@ -13,7 +13,7 @@ set "MODO=%~1"
 set "RAIZ=%~dp0"
 set "CFG=%RAIZ%.git\electrobot-auto"
 set "LOG=%CFG%\auto.log"
-set "LOCK=%CFG%\lock.txt"
+set "LOCK=%CFG%\lock.d"
 set "TAREA=Electrobot-Auto-Subir"
 set "EA_LOCK=%LOCK%"
 set "EA_RAIZ=%RAIZ%"
@@ -43,17 +43,20 @@ if not exist "%CFG%\cada5.ok" call :CADA5
 if exist "%LOCK%" (
   powershell -NoProfile -ExecutionPolicy Bypass -Command "if (((Get-Date) - (Get-Item -LiteralPath $env:EA_LOCK).LastWriteTime).TotalMinutes -gt 30) { exit 1 } else { exit 0 }"
   if not errorlevel 1 exit /b 0
+  rmdir "%LOCK%" 2>nul
 )
->"%LOCK%" echo %date% %time%
+REM Candado atomico (mkdir): si dos vueltas arrancan casi juntas, solo una pasa (28-nov: se disparaba doble y chocaban).
+mkdir "%LOCK%" 2>nul
+if errorlevel 1 exit /b 0
 call :HAYCAMBIOS
 if errorlevel 1 (
-  del /f /q "%LOCK%" >nul 2>&1
+  rmdir "%LOCK%" 2>nul
   exit /b 0
 )
 call :ESTABLE
 if errorlevel 1 (
   >>"%LOG%" echo %date% %time% hay archivos que cambiaron hace menos de 4 min: espero a la siguiente vuelta
-  del /f /q "%LOCK%" >nul 2>&1
+  rmdir "%LOCK%" 2>nul
   exit /b 0
 )
 >>"%LOG%" echo %date% %time% hay cambios: corro 5-SUBIR-TODO.bat
@@ -64,7 +67,7 @@ if "!RC!"=="0" (
 ) else (
   >>"%LOG%" echo %date% %time% FALLO el 5-SUBIR-TODO.bat ^(codigo !RC!^): ver .git\electrobot-auto\ultimo-5.txt
 )
-del /f /q "%LOCK%" >nul 2>&1
+rmdir "%LOCK%" 2>nul
 exit /b !RC!
 
 :INSTALAR
