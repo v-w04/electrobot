@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.15';
+const BOT_VERSION    = 'v8.16';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -2648,9 +2648,11 @@ function filaCols_(h, r, idxs, max) {
 // def: { libro, tab, icono, titulo, resumen[], cols[]|null, orden }  ·  textoNorm: lo que escribió el usuario
 async function cmdTabla_(chatId, def, textoNorm) {
   const pg = parsePag_(def.re ? textoNorm.replace(def.re, ' ') : textoNorm);
-  const resto = pg.resto;
+  // v8.16: fechas en cualquier pestana con columna de fecha: "cancelaciones hoy", "casos ayer", "cancelaciones 25/11/2026", rangos.
+  const fe = extraerFecha(pg.resto);
+  const resto = fe.resto;
   const filtro = palabrasClave_(resto);
-  await enviar(chatId, def.icono + ' <b>' + esc(def.titulo) + '</b>' + (filtro.length ? ' · filtro: ' + esc(filtro.join(' ')) : '') + '...');
+  await enviar(chatId, def.icono + ' <b>' + esc(def.titulo) + '</b>' + (fe.fechaLabel ? ' · ' + esc(fe.fechaLabel) : '') + (filtro.length ? ' · filtro: ' + esc(filtro.join(' ')) : '') + '...');
   const t = await cargarTab_(def.libro, def.tab);
   if (!t) {
     const mot = _csvMotivo.get(def.tab) || '';
@@ -2664,6 +2666,21 @@ async function cmdTabla_(chatId, def, textoNorm) {
   const h = t.enc;
   let filas = t.filas;
   const total = filas.length;
+  if (fe.fechaISO) {
+    let ifec = def.fecha ? colPor(h, def.fecha) : -1;
+    if (ifec < 0 && def.orden && /fecha/i.test(def.orden)) ifec = colPor(h, def.orden);
+    if (ifec < 0) ifec = h.findIndex(function (x) { return /fecha/i.test(String(x || '')); });
+    if (ifec < 0) {
+      await enviar(chatId, '❌ <b>' + esc(def.tab) + '</b> no tiene una columna de fecha, no puedo filtrar por ' + esc(fe.fechaLabel) + '. Escribe <code>columnas ' + esc(def.tab.toLowerCase()) + '</code> para ver sus columnas.');
+      return;
+    }
+    const conFecha = filas;
+    filas = filas.filter(function (r) { return coincideFecha(r[ifec], fe.fechaISO, fe.fechaISOFin); });
+    if (!filas.length) {
+      await enviar(chatId, '😔 Sin filas del ' + esc(fe.fechaLabel) + ' en ' + esc(def.tab) + ' (columna ' + esc(String(h[ifec]).trim()) + ', ' + conFecha.length + ' en total).');
+      return;
+    }
+  }
   if (filtro.length) filas = filas.filter(function (r) { return coincideFila_(r, filtro); });
   if (!filas.length) {
     await enviar(chatId, '😔 Sin filas' + (filtro.length ? ' con "' + esc(filtro.join(' ')) + '"' : '') + ' en ' + esc(def.tab) + ' (' + total + ' en total).');
@@ -2684,7 +2701,7 @@ async function cmdTabla_(chatId, def, textoNorm) {
     idxs = [];
     for (let i = 0; i < h.length && idxs.length < 9; i++) if (String(h[i] || '').trim()) idxs.push(i);
   }
-  let tg = def.icono + ' <b>' + esc(def.titulo) + '</b> · ' + filas.length + ' fila(s)' + (filtro.length ? ' de ' + total : '') + '\n';
+  let tg = def.icono + ' <b>' + esc(def.titulo) + '</b> · ' + filas.length + ' fila(s)' + (filtro.length || fe.fechaISO ? ' de ' + total : '') + (fe.fechaLabel ? ' · ' + esc(fe.fechaLabel) : '') + '\n';
   const ia = colPor(h, ['ACTUALIZADO']) >= 0 ? colPor(h, ['ACTUALIZADO']) : colPor(h, ['ACTUALIZADO CVA']);
   if (ia >= 0) {
     let ult = '';

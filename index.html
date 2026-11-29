@@ -1675,6 +1675,45 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 @media (hover: hover) { .monitor:hover { background: rgba(74,168,255,.9); } }
 .monitor:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
 @media (max-width: 600px) { .monitores { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .mon-n { font-size: calc(26px * var(--fs)); } .mon-t { font-size: calc(12px * var(--fs)); } .monitor > span { padding: 0 10px; } .mon-s { display: none; } }
+
+/* ============================================================
+   v43 — ESTILO MENSAJERIA (29-nov). Fuera esquinas cortadas y cajas rectas ("se ve de Windows 97"):
+   burbujas redondeadas con cola, tarjetas suaves, caja de texto en pildora, fechas en pildora, chips de fecha.
+   Misma paleta azul y Helvetica Neue.
+   ============================================================ */
+:root { --r-card: 18px; --r-bub: 20px; }
+.tablero, .suggestion, .subcomando, .monitor, .topbar, .topbar-btn, .send-btn, .tablero-icon, .suggestion .sg-icon,
+.tablero::before, .suggestion::before, .subcomando::before, .monitor::before, .topbar::before {
+  clip-path: none !important;
+}
+.tablero, .suggestion, .subcomando, .monitor { border-radius: var(--r-card) !important; overflow: hidden; background: rgba(70,150,255,.28) !important; }
+.tablero::before, .suggestion::before, .subcomando::before, .monitor::before { border-radius: calc(var(--r-card) - 1px) !important; }
+.tablero-icon, .suggestion .sg-icon { border-radius: 14px !important; }
+.topbar { border-radius: 0 0 22px 22px !important; background: transparent !important; }
+.topbar::before { border-radius: 0 0 21px 21px !important; background: linear-gradient(90deg, rgba(31,123,255,.30), rgba(10,19,34,.92) 70%) !important; }
+.topbar-btn { border-radius: 999px !important; text-transform: none !important; letter-spacing: .02em !important; padding-inline: 16px !important; }
+.send-btn { border-radius: 50% !important; width: 46px; height: 46px; }
+.chat-frame { border-radius: 24px !important; border: 1px solid var(--hud-line) !important; overflow: hidden; }
+/* Burbujas con cola */
+.message.bot .msg-bubble { border-radius: 4px var(--r-bub) var(--r-bub) var(--r-bub) !important; background: #0f1d33 !important; border: 1px solid rgba(70,150,255,.22) !important; }
+.message.user .msg-bubble { border-radius: var(--r-bub) 4px var(--r-bub) var(--r-bub) !important; background: linear-gradient(135deg, #1f6bff, #2f87ff) !important; border: 0 !important; color: #fff !important; }
+.message.bot .msg-bubble::after, .message.user .msg-bubble::after { display: none !important; }
+.message.user .msg-time { color: rgba(255,255,255,.8); }
+.message.bot .msg-avatar { box-shadow: none; }
+.message.user .msg-avatar { display: none; }
+/* Fecha en pildora, centrada, como WhatsApp */
+.dia-sep { align-self: center; border: 1px solid var(--hud-line) !important; border-radius: 999px !important; background: rgba(15,29,51,.9) !important; padding: 4px 14px; letter-spacing: .08em; text-transform: none; font-size: calc(12px * var(--fs)); color: var(--hud-mut); }
+/* Caja de texto en pildora */
+.composer-input-wrap { border-radius: 26px !important; border: 1px solid var(--hud-line2) !important; background: #0f1d33 !important; padding-inline: 8px; }
+.composer-input-wrap textarea, #message-input { border-radius: 22px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.composer-input-wrap:focus-within { box-shadow: 0 0 0 3px rgba(74,168,255,.28) !important; border-color: var(--hud-acc) !important; }
+/* Chips de fecha bajo las respuestas */
+.chips-fecha { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px 40px; }
+.chips-fecha .chip { border: 1px solid var(--hud-line2); background: rgba(31,107,255,.12); color: var(--hud-ink); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: calc(13px * var(--fs)); cursor: pointer; }
+.chips-fecha .chip:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
+@media (hover: hover) { .chips-fecha .chip:hover { background: var(--hud-blue); color: #fff; border-color: transparent; } }
+.chips-fecha .chip-et { color: var(--hud-mut); font-size: calc(12px * var(--fs)); align-self: center; }
+.ayuda-sec { border-radius: 12px; }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2722,6 +2761,29 @@ function addBotMessage(html) {
   scrollAlMensaje(msg);
 }
 
+// v43: bajo las respuestas de comandos con fecha salen chips (Hoy · Ayer · Esta semana · Mes pasado) que repiten el comando.
+var CMD_CON_FECHA = /^(cancelaciones?|casos?(?:\s+walmart)?|republicar|wfs|traslados?|sobreventa|precios\s+erroneos|venta\s+(?:walmart|cva)|ventas?\s+killers|pedidos\s+cva|historico\s+\w+|recoleccion)\b/i;
+function quitarFecha_(t) {
+  return t.replace(/\b(hoy|ayer|esta\s+semana|semana\s+pasada|este\s+mes|mes\s+pasado)\b/gi, ' ')
+          .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?:\s*[-–]\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)?\b/g, ' ')
+          .replace(/\bayer\s*[-–]\s*hoy\b/gi, ' ').replace(/\bpag(?:ina)?\s*\d+\b/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+function chipsFecha_(texto) {
+  try {
+    const base = quitarFecha_(String(texto || ''));
+    if (!CMD_CON_FECHA.test(base)) return;
+    const viejo = chatContainer.querySelector('.chips-fecha'); if (viejo) viejo.remove();
+    const caja = document.createElement('div'); caja.className = 'chips-fecha';
+    caja.innerHTML = '<span class="chip-et">Filtrar por fecha:</span>';
+    [['Hoy', 'hoy'], ['Ayer', 'ayer'], ['Esta semana', 'esta semana'], ['Mes pasado', 'mes pasado']].forEach(function (par) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = par[0];
+      b.addEventListener('click', function () { caja.remove(); sendMessage(base + ' ' + par[1]); });
+      caja.appendChild(b);
+    });
+    chatContainer.appendChild(caja);
+    scrollToBottom();
+  } catch (e) {}
+}
 function addTypingIndicator() {
   const msg = document.createElement('div');
   msg.className = 'message bot';
@@ -2806,6 +2868,7 @@ async function sendMessage(text, esReintento) {
       addBotMessage('<i>Sin respuesta del bot.</i>');
     } else {
       messages.forEach(m => addBotMessage(m));
+      chipsFecha_(text);
     }
   } catch (e) {
     removeTypingIndicator();
