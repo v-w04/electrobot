@@ -263,6 +263,8 @@ if "!GIT!"=="git" exit /b 1
 exit /b 0
 
 :CHECALOGIN
+REM Con token permanente no hace falta whoami (a veces se agota el tiempo)
+if defined CLOUDFLARE_API_TOKEN exit /b 0
 REM errorlevel 0 = hay sesion. `wrangler whoami` contesta 0 aunque NO haya
 REM sesion: se lee el texto que imprime.
 call wrangler whoami > "%TEMP%\chk_who.txt" 2>&1
