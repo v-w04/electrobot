@@ -1509,21 +1509,21 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
    ============================================================ */
 :root {
   --hud-bg: #04080f; --hud-pan: #0a1322; --hud-pan2: #0e1a2e;
-  --hud-line: rgba(25,227,255,.26); --hud-line2: rgba(25,227,255,.55);
-  --hud-acc: #19e3ff; --hud-blue: #1f7bff; --hud-warn: #ff6b4a;
+  --hud-line: rgba(74,168,255,.26); --hud-line2: rgba(74,168,255,.55);
+  --hud-acc: #4aa8ff; --hud-blue: #1f7bff; --hud-warn: #ff6b4a;
   --hud-ink: #e6f3ff; --hud-mut: #8fa6bd;
   --bg-primary: #04080f; --bg-secondary: #0a1322; --bg-tertiary: #0e1a2e; --bg-card: #0a1322;
-  --primary: #1f7bff; --primary-dark: #145fd0; --secondary: #19e3ff; --primary-soft: rgba(25,227,255,.12);
+  --primary: #1f7bff; --primary-dark: #145fd0; --secondary: #4aa8ff; --primary-soft: rgba(74,168,255,.12);
   --text-primary: #e6f3ff; --text-secondary: #a9bdd1; --text-muted: #8fa6bd;
-  --border-color: rgba(25,227,255,.20); --border-strong: rgba(25,227,255,.45);
-  --tono-azul: 31,123,255; --tono-cian: 25,227,255; --tono-verde: 45,212,191;
+  --border-color: rgba(74,168,255,.20); --border-strong: rgba(74,168,255,.45);
+  --tono-azul: 31,123,255; --tono-cian: 74,168,255; --tono-verde: 70,140,255;
   --tono-violeta: 130,140,255; --tono-ambar: 120,190,255; --tono-rosa: 255,107,74;
-  --ring: 0 0 0 2px rgba(25,227,255,.55);
+  --ring: 0 0 0 2px rgba(74,168,255,.55);
   --cut: 12px;
 }
 body {
   background:
-    repeating-linear-gradient(0deg, rgba(25,227,255,.022) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(74,168,255,.022) 0 1px, transparent 1px 3px),
     radial-gradient(120% 70% at 50% 120%, rgba(31,123,255,.16), transparent 60%),
     linear-gradient(180deg, #04080f, #060d18) !important;
   background-attachment: fixed !important;
@@ -1540,7 +1540,7 @@ body {
 }
 .tablero::before, .suggestion::before, .subcomando::before {
   content: ""; position: absolute; inset: 1px; z-index: 0; pointer-events: none; display: block !important;
-  background: linear-gradient(180deg, rgba(var(--t, 25,227,255), .08), var(--hud-pan) 70%);
+  background: linear-gradient(180deg, rgba(var(--t, 74,168,255), .08), var(--hud-pan) 70%);
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
   transition: background .18s;
 }
@@ -1550,7 +1550,7 @@ body {
 .tablero-destacado::before { background: linear-gradient(100deg, rgba(var(--t), .22), var(--hud-pan) 72%); }
 .suggestion { --t: 31,123,255; --cut: 10px; background: rgba(31,123,255,.35) !important; }
 .suggestion-guide { --t: 130,140,255; background: rgba(130,140,255,.38) !important; }
-.subcomando { --t: 25,227,255; --cut: 10px; background: rgba(25,227,255,.30) !important; }
+.subcomando { --t: 74,168,255; --cut: 10px; background: rgba(74,168,255,.30) !important; }
 @media (hover: hover) {
   .tablero:hover, .suggestion:hover, .subcomando:hover { background: rgba(var(--t), .9) !important; transform: none !important; }
   .tablero:hover::before, .suggestion:hover::before, .subcomando:hover::before { background: linear-gradient(180deg, rgba(var(--t), .22), var(--hud-pan2) 80%); }
@@ -1571,17 +1571,17 @@ body {
 .topbar::after { display: none !important; }
 .topbar-btn { border-radius: 0 !important; background: transparent !important; border: 1px solid var(--hud-acc) !important; color: var(--hud-acc) !important;
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); letter-spacing: .06em; text-transform: uppercase; font-size: calc(11px * var(--fs)); }
-@media (hover: hover) { .topbar-btn:hover { background: rgba(25,227,255,.14) !important; border-color: #7ff2ff !important; } }
+@media (hover: hover) { .topbar-btn:hover { background: rgba(74,168,255,.14) !important; border-color: #a6cdff !important; } }
 .topbar-btn.icon-only { text-transform: none; }
 .status-dot { background: var(--hud-acc) !important; box-shadow: 0 0 8px var(--hud-acc) !important; }
 #status-text { text-transform: uppercase; letter-spacing: .12em; font-size: .72em; color: var(--hud-acc); }
 .topbar h2 { letter-spacing: .06em !important; }
 /* Núcleo (reemplaza al robot) */
 .bot-avatar, .welcome-avatar, .message.bot .msg-avatar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; }
-.core-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 6px rgba(25,227,255,.55)); }
+.core-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 6px rgba(74,168,255,.55)); }
 .core-svg .core-r1 { transform-origin: 20px 20px; animation: coreSpin 16s linear infinite; }
 .core-svg .core-r2 { transform-origin: 20px 20px; animation: coreSpin 10s linear infinite reverse; }
-.core-svg.mini { filter: drop-shadow(0 0 3px rgba(25,227,255,.5)); }
+.core-svg.mini { filter: drop-shadow(0 0 3px rgba(74,168,255,.5)); }
 @keyframes coreSpin { to { transform: rotate(360deg); } }
 .welcome-avatar { width: 84px !important; height: 84px !important; animation: none !important; }
 .bot-avatar { width: 44px !important; height: 44px !important; }
@@ -1598,14 +1598,14 @@ body {
 /* Cuadro de preguntas y envío */
 .composer-input-wrap, #message-input { border-radius: 0 !important; }
 .composer-input-wrap { border: 1px solid var(--hud-line2) !important; background: var(--hud-pan) !important; }
-.composer-input-wrap:focus-within { box-shadow: 0 0 0 2px rgba(25,227,255,.35), 0 0 18px rgba(25,227,255,.25) !important; border-color: var(--hud-acc) !important; }
+.composer-input-wrap:focus-within { box-shadow: 0 0 0 2px rgba(74,168,255,.35), 0 0 18px rgba(74,168,255,.25) !important; border-color: var(--hud-acc) !important; }
 .send-btn { border-radius: 0 !important; background: var(--hud-blue) !important; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); }
 @media (hover: hover) { .send-btn:hover { background: var(--hud-acc) !important; color: #04080f !important; } }
 /* Ventana de categoría */
-.modal-panel { border-radius: 0 !important; background: var(--hud-pan) !important; border: 1px solid var(--hud-line2) !important; box-shadow: 0 0 40px rgba(25,227,255,.12) !important; }
+.modal-panel { border-radius: 0 !important; background: var(--hud-pan) !important; border: 1px solid var(--hud-line2) !important; box-shadow: 0 0 40px rgba(74,168,255,.12) !important; }
 .modal-icono .tablero-icon { background: rgba(var(--t), .14); }
 /* Barras de desplazamiento */
-* { scrollbar-width: thin; scrollbar-color: rgba(25,227,255,.45) transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgba(74,168,255,.45) transparent; }
 @media (prefers-reduced-motion: reduce) { .core-svg .core-r1, .core-svg .core-r2 { animation: none; } }
 @media (max-width: 480px) { .welcome-avatar { width: 68px !important; height: 68px !important; } }
 
@@ -1652,6 +1652,12 @@ body {
 .ayuda-sec > summary:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
 .ayuda-sec { white-space: pre-wrap; }
 .ayuda-sec > summary { white-space: normal; }
+
+/* v40 — sin aqua: acento cian -> azul claro puro; fondos y brillos más azules que verdes */
+:root { --hud-acc: #4aa8ff; --secondary: #4aa8ff; }
+body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, transparent 1px 3px), radial-gradient(120% 70% at 50% 120%, rgba(31,100,255,.2), transparent 60%), linear-gradient(180deg, #050a14, #07101f) !important; background-attachment: fixed !important; }
+.tablero[data-tono="cian"], .subcomando { --t: 50,140,255; }
+.core-svg { filter: drop-shadow(0 0 6px rgba(74,168,255,.55)); }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -1685,7 +1691,7 @@ body {
                 aria-label="Volver al inicio">
           <i class="fas fa-house"></i>
         </button>
-        <div class="bot-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#19e3ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#19e3ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#19e3ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#19e3ff"/></svg></div>
+        <div class="bot-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#4aa8ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#4aa8ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#4aa8ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#4aa8ff"/></svg></div>
         <div>
           <h2><span class="t-pre">Asistente </span>Electronics México</h2>
           <p>
@@ -1711,7 +1717,7 @@ body {
       <div class="chat-main" id="chat-main">
         <div class="chat-container" id="chat-container" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación con el bot">
           <div class="welcome-card" id="welcome-card">
-            <div class="welcome-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#19e3ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#19e3ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#19e3ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#19e3ff"/></svg></div>
+            <div class="welcome-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#4aa8ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#4aa8ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#4aa8ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#4aa8ff"/></svg></div>
             <div class="welcome-title">¿En qué puedo ayudarte?</div>
             <div class="welcome-subtitle">Escribe una pregunta o toca un atajo</div>
             <!-- Slot donde aterriza el composer en pantalla de bienvenida -->
@@ -2580,7 +2586,7 @@ function hideWelcome() {
   detenerAutoRefresh();
 }
 
-const CORE_MINI = '<svg class="core-svg mini" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#19e3ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#19e3ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#19e3ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#19e3ff"/></svg>';
+const CORE_MINI = '<svg class="core-svg mini" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#4aa8ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#4aa8ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#4aa8ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#4aa8ff"/></svg>';
 var _ultimoDia = '';
 function selloHora_(d) { try { return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } }
 function etiquetaDia_(d) {
@@ -2827,7 +2833,7 @@ const POOL_ATAJOS = [
   { type: 'guide', id: 'ver_hoja',        icon: 'fa-question',        title: '¿Cómo veo cualquier hoja?', sub: 'Control total' },
   { type: 'guide', id: 'buscar_stock',   icon: 'fa-question',          title: '¿Cómo busco un producto?',  sub: 'Stock por SKU o nombre' },
   { type: 'guide', id: 'consultar_precio', icon: 'fa-question',        title: '¿Cómo consulto un precio?', sub: 'Mínimo, normal, máximo' },
-  { type: 'guide', id: 'funciones_sheet', icon: 'fa-question',          title: '¿Cómo corro una función del Sheet?', sub: 'Las 142 del menú' },
+  { type: 'guide', id: 'funciones_sheet', icon: 'fa-question',          title: '¿Cómo corro una función del Sheet?', sub: 'Las 143 del menú' },
   { q: 'funciones',                   icon: 'fa-bolt',                 title: 'Funciones del Sheet',   sub: 'Menú SITE SHEET, desde aquí' },
 
   // ── AYUDA GENERAL ─────────────────────────────────────────────

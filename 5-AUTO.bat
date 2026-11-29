@@ -16,6 +16,7 @@ set "LOG=%CFG%\auto.log"
 set "LOCK=%CFG%\lock.d"
 set "TAREA=Electrobot-Auto-Subir"
 set "EA_LOCK=%LOCK%"
+set "EA_MARCA=%CFG%\login-pedido.txt"
 set "EA_RAIZ=%RAIZ%"
 set "LOGOJS=%RAIZ%logo-animado.js"
 
@@ -67,8 +68,24 @@ if "!RC!"=="0" (
 ) else (
   >>"%LOG%" echo %date% %time% FALLO el 5-SUBIR-TODO.bat ^(codigo !RC!^): ver .git\electrobot-auto\ultimo-5.txt
 )
+if not "!RC!"=="0" call :PEDIRLOGIN
 rmdir "%LOCK%" 2>nul
 exit /b !RC!
+
+:PEDIRLOGIN
+REM 28-nov (ella): si fallo por SIN SESION DE CLOUDFLARE, abre solo la ventana de wrangler login (una vez cada 3 h)
+REM para que ella solo de clic en Allow en el navegador. No guarda ni escribe ninguna clave.
+findstr /c:"SIN SESION DE CLOUDFLARE" "%CFG%\ultimo-5.txt" >nul 2>&1
+if errorlevel 1 exit /b 0
+set "MARCA=%CFG%\login-pedido.txt"
+if exist "%MARCA%" (
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "if (((Get-Date) - (Get-Item -LiteralPath $env:EA_MARCA).LastWriteTime).TotalHours -lt 3) { exit 0 } else { exit 1 }"
+  if not errorlevel 1 exit /b 0
+)
+>"%MARCA%" echo %date% %time%
+>>"%LOG%" echo %date% %time% sesion de Cloudflare caducada: abro la ventana para que des clic en Allow
+start "Electrobot - permitir Cloudflare" cmd /c "echo. & echo   Electrobot necesita renovar el permiso de Cloudflare. & echo   En el navegador que se abre, da clic en Allow. & echo. & wrangler login & echo. & echo   Listo. Esta ventana se cierra sola. & timeout /t 6 >nul"
+exit /b 0
 
 :INSTALAR
 set "V=%CFG%\oculto.vbs"
