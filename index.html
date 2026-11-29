@@ -1501,6 +1501,113 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
 .modal-icono .tablero-icon { width: 34px; height: 34px; border-radius: 10px; }
 .modal-icono .tablero-icon svg { width: 18px; height: 18px; }
 .modal-panel-categoria .subcomando { border-radius: 10px; }
+
+/* ============================================================
+   v37 — CABINA OSCURA (28-nov). Carbón azulado, línea de luz cian/azul,
+   esquinas cortadas, corchetes HUD. Tipografía: Helvetica Neue (se mantiene).
+   Una sola capa al final: pisa lo anterior sin tocarlo. Color de atención: coral.
+   ============================================================ */
+:root {
+  --hud-bg: #04080f; --hud-pan: #0a1322; --hud-pan2: #0e1a2e;
+  --hud-line: rgba(25,227,255,.26); --hud-line2: rgba(25,227,255,.55);
+  --hud-acc: #19e3ff; --hud-blue: #1f7bff; --hud-warn: #ff6b4a;
+  --hud-ink: #e6f3ff; --hud-mut: #8fa6bd;
+  --bg-primary: #04080f; --bg-secondary: #0a1322; --bg-tertiary: #0e1a2e; --bg-card: #0a1322;
+  --primary: #1f7bff; --primary-dark: #145fd0; --secondary: #19e3ff; --primary-soft: rgba(25,227,255,.12);
+  --text-primary: #e6f3ff; --text-secondary: #a9bdd1; --text-muted: #8fa6bd;
+  --border-color: rgba(25,227,255,.20); --border-strong: rgba(25,227,255,.45);
+  --tono-azul: 31,123,255; --tono-cian: 25,227,255; --tono-verde: 45,212,191;
+  --tono-violeta: 130,140,255; --tono-ambar: 120,190,255; --tono-rosa: 255,107,74;
+  --ring: 0 0 0 2px rgba(25,227,255,.55);
+  --cut: 12px;
+}
+body {
+  background:
+    repeating-linear-gradient(0deg, rgba(25,227,255,.022) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 70% at 50% 120%, rgba(31,123,255,.16), transparent 60%),
+    linear-gradient(180deg, #04080f, #060d18) !important;
+  background-attachment: fixed !important;
+}
+/* Esquinas cortadas: panel = línea (fondo) + relleno (::before) con el mismo corte */
+.tablero, .suggestion, .topbar-btn, .modal-panel {
+  --corte: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+.tablero, .suggestion, .subcomando {
+  position: relative; border: 0 !important; border-radius: 0 !important;
+  background: var(--hud-line) !important; box-shadow: none !important;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  transition: background .18s;
+}
+.tablero::before, .suggestion::before, .subcomando::before {
+  content: ""; position: absolute; inset: 1px; z-index: 0; pointer-events: none; display: block !important;
+  background: linear-gradient(180deg, rgba(var(--t, 25,227,255), .08), var(--hud-pan) 70%);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  transition: background .18s;
+}
+.tablero > *, .suggestion > *, .subcomando > * { position: relative; z-index: 1; }
+.tablero { --t: var(--tono-azul); --cut: 14px; background: rgba(var(--t), .42) !important; }
+.tablero-destacado { background: rgba(var(--t), .75) !important; }
+.tablero-destacado::before { background: linear-gradient(100deg, rgba(var(--t), .22), var(--hud-pan) 72%); }
+.suggestion { --t: 31,123,255; --cut: 10px; background: rgba(31,123,255,.35) !important; }
+.suggestion-guide { --t: 130,140,255; background: rgba(130,140,255,.38) !important; }
+.subcomando { --t: 25,227,255; --cut: 10px; background: rgba(25,227,255,.30) !important; }
+@media (hover: hover) {
+  .tablero:hover, .suggestion:hover, .subcomando:hover { background: rgba(var(--t), .9) !important; transform: none !important; }
+  .tablero:hover::before, .suggestion:hover::before, .subcomando:hover::before { background: linear-gradient(180deg, rgba(var(--t), .22), var(--hud-pan2) 80%); }
+}
+.tablero:active::before, .suggestion:active::before { background: rgba(var(--t), .28); }
+/* Iconos: mosaico de línea fina, esquinas vivas */
+.tablero-icon, .suggestion .sg-icon { border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
+.tablero-destacado .tablero-icon { background: rgb(var(--t)); color: #04080f; }
+.tablero-titulo, .suggestion .sg-title { letter-spacing: .01em; }
+.tableros-label, .suggestions-label { text-transform: uppercase; letter-spacing: .14em; font-size: calc(10.5px * var(--fs)); color: var(--hud-acc); font-weight: 500; }
+.tablero-sub, .suggestion .sg-sub { color: var(--hud-mut); }
+/* Encabezado: panel con corte y línea de luz */
+.topbar { border-radius: 0 !important; border: 0 !important; background: var(--hud-line) !important; position: relative;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); box-shadow: none !important; }
+.topbar::before { content: ""; position: absolute; inset: 1px; background: linear-gradient(90deg, rgba(31,123,255,.14), var(--hud-pan) 55%); z-index: 0;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
+.topbar > * { position: relative; z-index: 1; }
+.topbar::after { display: none !important; }
+.topbar-btn { border-radius: 0 !important; background: transparent !important; border: 1px solid var(--hud-acc) !important; color: var(--hud-acc) !important;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); letter-spacing: .06em; text-transform: uppercase; font-size: calc(11px * var(--fs)); }
+@media (hover: hover) { .topbar-btn:hover { background: rgba(25,227,255,.14) !important; border-color: #7ff2ff !important; } }
+.topbar-btn.icon-only { text-transform: none; }
+.status-dot { background: var(--hud-acc) !important; box-shadow: 0 0 8px var(--hud-acc) !important; }
+#status-text { text-transform: uppercase; letter-spacing: .12em; font-size: .72em; color: var(--hud-acc); }
+.topbar h2 { letter-spacing: .06em !important; }
+/* Núcleo (reemplaza al robot) */
+.bot-avatar, .welcome-avatar, .message.bot .msg-avatar { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; }
+.core-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 6px rgba(25,227,255,.55)); }
+.core-svg .core-r1 { transform-origin: 20px 20px; animation: coreSpin 16s linear infinite; }
+.core-svg .core-r2 { transform-origin: 20px 20px; animation: coreSpin 10s linear infinite reverse; }
+.core-svg.mini { filter: drop-shadow(0 0 3px rgba(25,227,255,.5)); }
+@keyframes coreSpin { to { transform: rotate(360deg); } }
+.welcome-avatar { width: 84px !important; height: 84px !important; animation: none !important; }
+.bot-avatar { width: 44px !important; height: 44px !important; }
+.message.bot .msg-avatar { width: 30px; height: 30px; }
+/* Burbujas */
+.chat-frame { border-radius: 0 !important; border: 1px solid var(--hud-line) !important; background: rgba(6,12,22,.72) !important; }
+.message.bot .msg-bubble { border-radius: 2px !important; border: 1px solid var(--hud-line) !important; background: var(--hud-pan) !important; position: relative; }
+.message.bot .msg-bubble::after { content: ""; position: absolute; top: -1px; left: -1px; width: 12px; height: 12px; border-top: 2px solid var(--hud-acc); border-left: 2px solid var(--hud-acc); pointer-events: none; }
+.message.user .msg-bubble { border-radius: 2px !important; background: rgba(31,123,255,.18) !important; border: 1px solid var(--hud-blue) !important; color: var(--hud-ink); }
+.message.user .msg-bubble::after { content: ""; position: absolute; bottom: -1px; right: -1px; width: 12px; height: 12px; border-bottom: 2px solid var(--hud-acc); border-right: 2px solid var(--hud-acc); pointer-events: none; }
+.message.user .msg-bubble { position: relative; }
+.msg-time { font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.dia-sep { border-radius: 0; background: transparent; border: 0; border-top: 1px solid var(--hud-line); border-bottom: 1px solid var(--hud-line); letter-spacing: .16em; text-transform: uppercase; font-size: calc(10px * var(--fs)); color: var(--hud-acc); }
+/* Cuadro de preguntas y envío */
+.composer-input-wrap, #message-input { border-radius: 0 !important; }
+.composer-input-wrap { border: 1px solid var(--hud-line2) !important; background: var(--hud-pan) !important; }
+.composer-input-wrap:focus-within { box-shadow: 0 0 0 2px rgba(25,227,255,.35), 0 0 18px rgba(25,227,255,.25) !important; border-color: var(--hud-acc) !important; }
+.send-btn { border-radius: 0 !important; background: var(--hud-blue) !important; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px)); }
+@media (hover: hover) { .send-btn:hover { background: var(--hud-acc) !important; color: #04080f !important; } }
+/* Ventana de categoría */
+.modal-panel { border-radius: 0 !important; background: var(--hud-pan) !important; border: 1px solid var(--hud-line2) !important; box-shadow: 0 0 40px rgba(25,227,255,.12) !important; }
+.modal-icono .tablero-icon { background: rgba(var(--t), .14); }
+/* Barras de desplazamiento */
+* { scrollbar-width: thin; scrollbar-color: rgba(25,227,255,.45) transparent; }
+@media (prefers-reduced-motion: reduce) { .core-svg .core-r1, .core-svg .core-r2 { animation: none; } }
+@media (max-width: 480px) { .welcome-avatar { width: 68px !important; height: 68px !important; } }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -1534,9 +1641,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
                 aria-label="Volver al inicio">
           <i class="fas fa-house"></i>
         </button>
-        <div class="bot-avatar">
-          <i class="fas fa-robot"></i>
-        </div>
+        <div class="bot-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#19e3ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#19e3ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#19e3ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#19e3ff"/></svg></div>
         <div>
           <h2><span class="t-pre">Asistente </span>Electronics México</h2>
           <p>
@@ -1562,7 +1667,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible, select:focus-vi
       <div class="chat-main" id="chat-main">
         <div class="chat-container" id="chat-container" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversación con el bot">
           <div class="welcome-card" id="welcome-card">
-            <div class="welcome-avatar"><i class="fas fa-robot"></i></div>
+            <div class="welcome-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#19e3ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#19e3ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#19e3ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#19e3ff"/></svg></div>
             <div class="welcome-title">¿En qué puedo ayudarte?</div>
             <div class="welcome-subtitle">Escribe una pregunta o toca un atajo</div>
             <!-- Slot donde aterriza el composer en pantalla de bienvenida -->
@@ -2431,6 +2536,7 @@ function hideWelcome() {
   detenerAutoRefresh();
 }
 
+const CORE_MINI = '<svg class="core-svg mini" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#19e3ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#19e3ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#19e3ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#19e3ff"/></svg>';
 var _ultimoDia = '';
 function selloHora_(d) { try { return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } }
 function etiquetaDia_(d) {
@@ -2471,7 +2577,7 @@ function addBotMessage(html) {
   const msg = document.createElement('div');
   msg.className = 'message bot';
   msg.innerHTML =
-    '<div class="msg-avatar"><i class="fas fa-robot"></i></div>' +
+    '<div class="msg-avatar">' + CORE_MINI + '</div>' +
     '<div class="msg-bubble">' + sanitizeBotHtml(html) +
     selloHtml_(ahora) + '<button type="button" class="msg-copy" aria-label="Copiar respuesta" title="Copiar"><i class="fas fa-copy"></i></button></div>';
   const bCopiar = msg.querySelector('.msg-copy');
@@ -2494,7 +2600,7 @@ function addTypingIndicator() {
   msg.className = 'message bot';
   msg.id = 'typing-indicator';
   msg.innerHTML =
-    '<div class="msg-avatar"><i class="fas fa-robot"></i></div>' +
+    '<div class="msg-avatar">' + CORE_MINI + '</div>' +
     '<div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
   chatContainer.appendChild(msg);
   scrollToBottom();
@@ -2834,7 +2940,7 @@ function mostrarGuia(id) {
   const msg = document.createElement('div');
   msg.className = 'message bot';
 
-  let html = '<div class="msg-avatar"><i class="fas fa-robot"></i></div>'+
+  let html = '<div class="msg-avatar">' + CORE_MINI + '</div>'+
              '<div class="msg-bubble guide-bubble">'+
                '<div class="guide-title">'+g.titulo+'</div>'+
                '<div class="guide-intro">'+g.intro+'</div>'+
