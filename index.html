@@ -1608,6 +1608,50 @@ body {
 * { scrollbar-width: thin; scrollbar-color: rgba(25,227,255,.45) transparent; }
 @media (prefers-reduced-motion: reduce) { .core-svg .core-r1, .core-svg .core-r2 { animation: none; } }
 @media (max-width: 480px) { .welcome-avatar { width: 68px !important; height: 68px !important; } }
+
+/* ============================================================
+   v38 — ANCHO COMPLETO + SOLO AZULES (28-nov). Pisa topes de ancho de v33–v37.
+   Sin columnas angostas centradas: el contenido ocupa todo el ancho útil y las
+   tarjetas se reparten solas (auto-fill). Sin verdes/teal: todo en la familia azul.
+   ============================================================ */
+:root {
+  --hud-line: rgba(70,150,255,.34); --hud-line2: rgba(70,160,255,.6);
+  --tono-azul: 31,123,255; --tono-cian: 40,170,255; --tono-verde: 70,140,255;
+  --tono-violeta: 95,105,255; --tono-ambar: 120,175,255; --tono-rosa: 255,107,74;
+  --pad-x: clamp(12px, 2.2vw, 40px);
+}
+.chat-container, .welcome-card, .tableros-header, .tableros-grid, .suggestions, .suggestions-header, #composer-slot-welcome {
+  max-width: none !important; width: 100% !important; margin-left: 0 !important; margin-right: 0 !important;
+}
+.chat-container { padding: 0; }
+.chat-scroll, .chat-messages, .messages-area { padding-left: var(--pad-x) !important; padding-right: var(--pad-x) !important; }
+.welcome-card { padding-left: 0 !important; padding-right: 0 !important; align-items: stretch !important; }
+.welcome-avatar, .welcome-title, .welcome-subtitle { align-self: center; }
+#composer-slot-welcome { max-width: 920px !important; align-self: center; margin: 0 auto 18px !important; }
+.tableros-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(190px, 16vw, 260px), 1fr)) !important; gap: 14px !important; }
+.suggestions { grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 20vw, 340px), 1fr)) !important; gap: 12px !important; }
+.tablero-destacado { grid-column: 1 / -1; }
+@media (max-width: 900px) { .tableros-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .suggestions { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 420px) { .suggestions { grid-template-columns: 1fr !important; } }
+/* Burbujas del chat aprovechan más ancho en pantallas grandes */
+@media (min-width: 1100px) { .message { max-width: 78% !important; } }
+/* Azules, sin teal */
+.topbar::before { background: linear-gradient(90deg, rgba(31,123,255,.26), var(--hud-pan) 60%) !important; }
+.tablero { background: rgba(var(--t), .5) !important; }
+.subcomando { --t: 40,170,255; }
+.suggestion-guide { --t: 95,105,255; }
+.status-dot { background: #4aa8ff !important; box-shadow: 0 0 8px #4aa8ff !important; }
+
+/* v39 — Ayuda en secciones plegables */
+.ayuda-sec { border-top: 1px solid var(--hud-line); padding: 2px 0; white-space: normal; }
+.ayuda-sec > summary { cursor: pointer; list-style: none; padding: 8px 4px; color: var(--hud-ink); display: flex; gap: 8px; align-items: center; }
+.ayuda-sec > summary::-webkit-details-marker { display: none; }
+.ayuda-sec > summary::after { content: "+"; margin-left: auto; color: var(--hud-acc); font-weight: 700; }
+.ayuda-sec[open] > summary::after { content: "\2212"; }
+.ayuda-sec[open] { background: rgba(31,123,255,.06); }
+.ayuda-sec > summary:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
+.ayuda-sec { white-space: pre-wrap; }
+.ayuda-sec > summary { white-space: normal; }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2572,13 +2616,25 @@ function addUserMessage(text) {
   scrollToBottom();
 }
 
+// v39: la Ayuda es muy larga; cada familia ("📦 INVENTARIO Y STOCK"...) se vuelve una sección que se abre y cierra.
+function ayudaPlegable_(safe) {
+  if (safe.indexOf('Comandos disponibles') < 0 || safe.indexOf('\u2501') < 0) return safe;
+  var partes = safe.split(/\n\n(?=<b>|\u2501)/);
+  if (partes.length < 4) return safe;
+  return partes.map(function (t, i) {
+    if (i === 0 || t.indexOf('\u2501') === 0 || t.indexOf('<b>') !== 0) return t;
+    var corte = t.indexOf('\n'); if (corte < 0) return t;
+    return '<details class="ayuda-sec"' + (i === 1 ? ' open' : '') + '><summary>' + t.slice(0, corte) + '</summary>' + t.slice(corte + 1) + '</details>';
+  }).join('\n');
+}
+
 function addBotMessage(html) {
   const ahora = new Date(); separadorDia_(ahora);
   const msg = document.createElement('div');
   msg.className = 'message bot';
   msg.innerHTML =
     '<div class="msg-avatar">' + CORE_MINI + '</div>' +
-    '<div class="msg-bubble">' + sanitizeBotHtml(html) +
+    '<div class="msg-bubble">' + ayudaPlegable_(sanitizeBotHtml(html)) +
     selloHtml_(ahora) + '<button type="button" class="msg-copy" aria-label="Copiar respuesta" title="Copiar"><i class="fas fa-copy"></i></button></div>';
   const bCopiar = msg.querySelector('.msg-copy');
   bCopiar.addEventListener('click', function () {
