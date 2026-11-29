@@ -1714,6 +1714,46 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 @media (hover: hover) { .chips-fecha .chip:hover { background: var(--hud-blue); color: #fff; border-color: transparent; } }
 .chips-fecha .chip-et { color: var(--hud-mut); font-size: calc(12px * var(--fs)); align-self: center; }
 .ayuda-sec { border-radius: 12px; }
+/* v44 inicio minimo: saludo, caja, monitores en una linea, 4 atajos y "Mas opciones" */
+.welcome-subtitle { display: none !important; }
+.welcome-card { padding-top: clamp(18px, 6vh, 64px) !important; }
+.welcome-title { font-size: calc(30px * var(--fs)) !important; margin: 6px 0 16px !important; }
+#composer-slot-welcome { order: 1; max-width: 720px; }
+#composer-slot-welcome .composer-input-wrap { background: #0f1d33 !important; border: 1px solid var(--hud-line2) !important; padding-block: 4px; }
+.monitores { order: 2; display: flex !important; flex-wrap: wrap; justify-content: center; gap: 8px !important; max-width: 720px; width: 100%; margin: 4px 0 18px !important; }
+.monitores[hidden] { display: none !important; }
+.monitor { flex: 0 1 auto; display: inline-flex !important; align-items: baseline; gap: 8px; padding: 9px 16px !important; border-radius: 999px !important; background: rgba(15,29,51,.9) !important; border: 1px solid var(--hud-line) !important; clip-path: none !important; }
+.monitor::before { display: none !important; }
+.monitor > span { padding: 0 !important; display: inline !important; }
+.mon-n { font-size: calc(18px * var(--fs)) !important; padding: 0 !important; }
+.mon-t { margin: 0 !important; font-weight: 500 !important; font-size: calc(13px * var(--fs)); color: var(--hud-mut); }
+.mon-s { display: none !important; }
+.welcome-card .suggestions-header { display: none; order: 5; }
+.welcome-card .suggestions { order: 4; max-width: 720px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.welcome-card:not(.mas) .suggestion:nth-child(n+5) { display: none; }
+.welcome-card:not(.mas) .suggestion .sg-sub { display: none; }
+.welcome-card .tableros-header, .welcome-card .tableros-grid { display: none; }
+.welcome-card .mas-btn { order: 7; margin: 18px 0 8px; border: 1px solid var(--hud-line2); background: transparent; color: var(--hud-acc); border-radius: 999px; padding: 9px 20px; font: inherit; font-size: calc(13px * var(--fs)); cursor: pointer; }
+.welcome-card .mas-btn:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
+@media (hover: hover) { .welcome-card .mas-btn:hover { background: rgba(31,123,255,.16); } }
+.welcome-card.mas .tableros-header { display: flex; order: 3; }
+.welcome-card.mas .tableros-grid { display: grid; order: 3; }
+.welcome-card.mas .tableros-header { order: 3; }
+.welcome-card.mas .suggestions-header { display: flex; order: 5; }
+.welcome-card.mas .suggestions { order: 6; max-width: 1200px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.welcome-card.mas .mas-btn { order: 8; }
+@media (max-width: 480px) {
+  .topbar-btn:not(.icon-only) { font-size: 0 !important; padding-inline: 12px !important; gap: 0 !important; }
+  .topbar-btn:not(.icon-only) i { font-size: 15px; }
+  .t-pre { display: none; }
+  .topbar { padding-inline: 10px !important; gap: 6px; }
+  .topbar-left { min-width: 0; flex: 1 1 auto; gap: 8px !important; }
+  .topbar-left > div:last-child { min-width: 0; }
+  .topbar h2 { font-size: 15px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topbar-actions { flex: none; gap: 6px !important; }
+  .welcome-card .suggestions { grid-template-columns: 1fr; }
+  .monitor { padding: 8px 12px !important; }
+}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -1841,6 +1881,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
               </button>
             </div>
             <div class="suggestions" id="suggestions"></div>
+            <button type="button" class="mas-btn" id="mas-btn" aria-expanded="false">Más opciones</button>
           </div>
         </div>
       </div>
@@ -3180,5 +3221,16 @@ window.addEventListener('load', () => {
 });
 </script>
 
+<script>
+(function () {
+  var b = document.getElementById('mas-btn'), w = document.getElementById('welcome-card');
+  if (!b || !w) return;
+  b.addEventListener('click', function () {
+    var on = w.classList.toggle('mas');
+    b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    b.textContent = on ? 'Menos opciones' : 'Más opciones';
+  });
+})();
+</script>
 </body>
 </html>
