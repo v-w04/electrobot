@@ -1759,6 +1759,10 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 #welcome-card.mas { max-width: 1200px !important; }
 #welcome-card .monitores { justify-content: center; }
 #welcome-card .mas-btn { align-self: center; }
+/* v47 chat: filas mas juntas y burbujas con mejor ritmo */
+.msg-bubble .gap { display: block; height: 8px; }
+.message.bot .msg-bubble { line-height: 1.5; }
+#chat-container .message { max-width: min(88%, 980px); }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2784,13 +2788,15 @@ function ayudaPlegable_(safe) {
   }).join('\n');
 }
 
+// v47: las lineas en blanco de las respuestas se vuelven un espacio corto (filas mas juntas, como en un chat)
+function compactarEspacios_(h) { return String(h).replace(/\n{2,}/g, '<span class="gap"></span>'); }
 function addBotMessage(html) {
   const ahora = new Date(); separadorDia_(ahora);
   const msg = document.createElement('div');
   msg.className = 'message bot';
   msg.innerHTML =
     '<div class="msg-avatar">' + CORE_MINI + '</div>' +
-    '<div class="msg-bubble">' + ayudaPlegable_(sanitizeBotHtml(html)) +
+    '<div class="msg-bubble">' + compactarEspacios_(ayudaPlegable_(sanitizeBotHtml(html))) +
     selloHtml_(ahora) + '<button type="button" class="msg-copy" aria-label="Copiar respuesta" title="Copiar"><i class="fas fa-copy"></i></button></div>';
   const bCopiar = msg.querySelector('.msg-copy');
   bCopiar.addEventListener('click', function () {
