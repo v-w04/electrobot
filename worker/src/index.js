@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.13';
+const BOT_VERSION    = 'v8.14';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -204,6 +204,17 @@ export default {
       const messages = _webBuffer.get(chatId) || [];
       _webBuffer.delete(chatId);
       return jsonCors({ messages: messages });
+    }
+
+    // ── GET /api/resumen: conteos para la franja de monitores del inicio de la app web (v8.14).
+    // Usa los MISMOS comandos del chat (killers, sobreventa, precios erroneos hoy) y lee el numero de su respuesta,
+    // asi la cifra siempre coincide con lo que el bot contesta. Pide PIN igual que /api/query; cache de 90 s.
+    if (url.pathname === '/api/resumen' && request.method === 'GET') {
+      if (!pinValido_(request, env)) return jsonCors({ error: 'PIN requerido', pin: true }, 401);
+      if (!limiteUso_((request.headers.get('CF-Connecting-IP') || 'x') + ':res')) {
+        return jsonCors({ error: 'Demasiadas consultas seguidas.' }, 429);
+      }
+      return jsonCors(await resumenMonitores_());
     }
 
     if (request.method === 'GET') {
@@ -3270,6 +3281,60 @@ function distanciaPermitida(palabra) {
 // Cuando una petición llega a /api/query, genera un chatId único, llama al
 // router como si fuera Telegram, y al final lee este buffer para devolver JSON.
 const _webBuffer = new Map();
+
+// ============================================================
+// RESUMEN PARA LA FRANJA DE MONITORES (v8.14)
+// ============================================================
+let _resumenCache = { t: 0, datos: null };
+async function resumenMonitores_() {
+  const ahora = Date.now();
+  if (_resumenCache.datos && ahora - _resumenCache.t < 90000) return Object.assign({ cache: true }, _resumenCache.datos);
+  const correr = async function (id, fn, extraer) {
+    const chatId = 'web:res-' + id + '-' + Math.random().toString(36).slice(2, 8);
+    try {
+      await fn(chatId);
+      const msgs = (_webBuffer.get(chatId) || []).map(function (m) { return String(m).replace(/<[^>]+>/g, ''); });
+      return extraer(msgs);
+    } catch (e) {
+      console.error('resumen ' + id + ': ' + e.message);
+      return null;
+    } finally { _webBuffer.delete(chatId); }
+  };
+  const num = function (msgs, re) {
+    for (const m of msgs) { const x = m.match(re); if (x) return parseInt(x[1], 10); }
+    return undefined;
+  };
+  const hayError = function (msgs) { return msgs.some(function (m) { return m.indexOf('\u274C') === 0; }); };
+  const [kil, sob, err] = await Promise.all([
+    correr('k', function (c) { return cmdKillers(c, ''); }, function (msgs) {
+      if (hayError(msgs)) return null;
+      if (msgs.some(function (m) { return /^\S*\s*Sin killers/.test(m); })) return { vigentes: 0, porIniciar: 0 };
+      const vig = num(msgs, /vigentes?\s+(\d+)/i), ini = num(msgs, /por iniciar\s+(\d+)/i);
+      if (vig === undefined && ini === undefined) return null;
+      return { vigentes: vig || 0, porIniciar: ini || 0 };
+    }),
+    correr('s', function (c) { return cmdSobreventa(c, ''); }, function (msgs) {
+      if (hayError(msgs)) return null;
+      if (msgs.some(function (m) { return m.indexOf('Sin sobreventas') !== -1; })) return 0;
+      const n = num(msgs, /(\d+) registros/); return n === undefined ? null : n;
+    }),
+    correr('e', function (c) { return cmdPreciosErroneos(c, 'hoy'); }, function (msgs) {
+      if (hayError(msgs)) return null;
+      if (msgs.some(function (m) { return m.indexOf('Sin alertas de precios') !== -1; })) return 0;
+      const n = num(msgs, /(\d+) alertas/); return n === undefined ? null : n;
+    })
+  ]);
+  const datos = {
+    killersVigentes: kil ? kil.vigentes : null,
+    killersPorIniciar: kil ? kil.porIniciar : null,
+    sobreventa: sob,
+    erroneosHoy: err,
+    hora: new Date().toISOString()
+  };
+  _resumenCache = { t: ahora, datos: datos };
+  return Object.assign({ cache: false }, datos);
+}
+
 
 async function enviar(chatId,texto){
   // Si es petición de la app web, acumular en buffer y NO mandar a Telegram

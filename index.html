@@ -1658,6 +1658,23 @@ body {
 body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, transparent 1px 3px), radial-gradient(120% 70% at 50% 120%, rgba(31,100,255,.2), transparent 60%), linear-gradient(180deg, #050a14, #07101f) !important; background-attachment: fixed !important; }
 .tablero[data-tono="cian"], .subcomando { --t: 50,140,255; }
 .core-svg { filter: drop-shadow(0 0 6px rgba(74,168,255,.55)); }
+
+/* v42 — franja de monitores del inicio */
+.monitores { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin: 6px 0 4px; }
+.monitores[hidden] { display: none; }
+.monitor { position: relative; text-align: left; border: 0; cursor: pointer; padding: 0; color: var(--hud-ink); font: inherit;
+  background: rgba(70,150,255,.4); --cut: 12px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.monitor::before { content: ""; position: absolute; inset: 1px; background: linear-gradient(180deg, rgba(31,123,255,.14), var(--hud-pan) 75%);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.monitor > span { position: relative; display: block; padding: 0 16px; }
+.mon-n { padding-top: 14px !important; font-size: calc(34px * var(--fs)); font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--hud-acc); }
+.mon-t { margin-top: 4px; font-weight: 600; }
+.mon-s { padding-bottom: 14px !important; color: var(--hud-mut); font-size: calc(12px * var(--fs)); min-height: 1.4em; }
+.monitor:nth-child(3) .mon-n { color: #ff8a6b; }
+@media (hover: hover) { .monitor:hover { background: rgba(74,168,255,.9); } }
+.monitor:focus-visible { outline: 2px solid var(--hud-acc); outline-offset: 2px; }
+@media (max-width: 600px) { .monitores { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .mon-n { font-size: calc(26px * var(--fs)); } .mon-t { font-size: calc(12px * var(--fs)); } .monitor > span { padding: 0 10px; } .mon-s { display: none; } }
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -1728,6 +1745,20 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                  Al tocar cada uno se abre #categoria-modal con sus
                  sub-comandos. Sustituye al aside.sidebar que existía antes.
                  ============================================================ -->
+            <div class="monitores" id="monitores" hidden aria-label="Estado de hoy">
+              <button type="button" class="monitor" data-q="killers vigentes">
+                <span class="mon-n" id="mon-killers">—</span>
+                <span class="mon-t">Killers vigentes</span><span class="mon-s" id="mon-killers-s"></span>
+              </button>
+              <button type="button" class="monitor" data-q="sobreventa">
+                <span class="mon-n" id="mon-sobreventa">—</span>
+                <span class="mon-t">Sobreventa</span><span class="mon-s">registros abiertos</span>
+              </button>
+              <button type="button" class="monitor" data-q="precios erroneos hoy">
+                <span class="mon-n" id="mon-erroneos">—</span>
+                <span class="mon-t">Precios erróneos hoy</span><span class="mon-s">alertas del día</span>
+              </button>
+            </div>
             <div class="tableros-header">
               <span class="tableros-label">Categorías</span>
             </div>
@@ -2587,6 +2618,40 @@ function hideWelcome() {
 }
 
 const CORE_MINI = '<svg class="core-svg mini" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#4aa8ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#4aa8ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#4aa8ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#4aa8ff"/></svg>';
+
+// v42: franja de monitores del inicio (cifras del worker /api/resumen; las mismas que da el chat).
+// Sin PIN guardado o con error la franja queda oculta: nunca pide el PIN ni molesta.
+var _monTimer = null;
+async function cargarMonitores_() {
+  const caja = document.getElementById('monitores');
+  if (!caja) return;
+  const welcome = document.getElementById('welcome-card');
+  if (!welcome || welcome.offsetParent === null) return;
+  try {
+    if (!navigator.onLine) return;
+    const headers = {};
+    let pin = ''; try { pin = localStorage.getItem('em-bot-pin') || ''; } catch (e) {}
+    if (pin) headers['X-Access-Token'] = pin;
+    const ctl = new AbortController(); const corte = setTimeout(function () { ctl.abort(); }, 25000);
+    const r = await fetch(WORKER_URL.replace(/\/api\/query$/, '/api/resumen'), { headers: headers, signal: ctl.signal });
+    clearTimeout(corte);
+    if (!r.ok) return;
+    const d = await r.json();
+    const f = function (v) { return (typeof v === 'number') ? v.toLocaleString('es-MX') : '—'; };
+    document.getElementById('mon-killers').textContent = f(d.killersVigentes);
+    document.getElementById('mon-killers-s').textContent = (typeof d.killersPorIniciar === 'number') ? (d.killersPorIniciar + ' por iniciar') : '';
+    document.getElementById('mon-sobreventa').textContent = f(d.sobreventa);
+    document.getElementById('mon-erroneos').textContent = f(d.erroneosHoy);
+    caja.hidden = false;
+  } catch (e) { /* sin cifras: la franja se queda como estaba */ }
+}
+document.addEventListener('click', function (ev) {
+  const b = ev.target.closest && ev.target.closest('.monitor');
+  if (b && b.dataset.q) sendMessage(b.dataset.q);
+});
+cargarMonitores_();
+_monTimer = setInterval(cargarMonitores_, 120000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) cargarMonitores_(); });
 var _ultimoDia = '';
 function selloHora_(d) { try { return d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } }
 function etiquetaDia_(d) {
