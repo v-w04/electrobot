@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.17';
+const BOT_VERSION    = 'v8.18';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -226,6 +226,16 @@ export default {
       }
       const rep = await reporteHoja_();
       return jsonCors(rep, rep.error ? 502 : 200);
+    }
+
+    // ── GET /api/tablero: datos ya agregados (por dia) para el tablero del inicio de la app web (v8.18).
+    if (url.pathname === '/api/tablero' && request.method === 'GET') {
+      if (!pinValido_(request, env)) return jsonCors({ error: 'PIN requerido', pin: true }, 401);
+      if (!limiteUso_((request.headers.get('CF-Connecting-IP') || 'x') + ':tab')) {
+        return jsonCors({ error: 'Demasiadas consultas seguidas.' }, 429);
+      }
+      const tab = await tableroDatos_();
+      return jsonCors(tab, tab.error ? 502 : 200);
     }
 
     if (request.method === 'GET') {
@@ -3360,6 +3370,83 @@ async function csvMultilinea_(sheetId, sheetName) {
   }
   return null;
 }
+// ============================================================
+// TABLERO DEL INICIO (v8.18): agrega por dia las hojas de ventas, cancelaciones, Seller Center y paqueteria.
+// El cliente filtra por periodo/canal/estado sobre estos agregados (nunca recibe filas con datos de clientes).
+// ============================================================
+let _tableroCache = { t: 0, datos: null };
+function fechaIsoTab_(v) {
+  const x = String(v || '');
+  let m = x.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = x.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+function numTab_(v) { const n = parseFloat(String(v || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+async function tableroDatos_() {
+  const ahora = Date.now();
+  if (_tableroCache.datos && ahora - _tableroCache.t < 60000) return Object.assign({}, _tableroCache.datos, { cache: true });
+  const hojas = ['Ventas Walmart', 'Seller Center', 'PAQUETERIA', 'Sobreventa WFS', 'Killers bajo minimo', 'Resumen venta y killers'];
+  const L = await Promise.all(hojas.map(function (h) { return csvMultilinea_(ID.SITE, h); }));
+  if (!L[0]) return { error: 'sin acceso a Ventas Walmart' };
+  const col = function (datos, alias) { const h = datos && filaEncabezados(datos, alias); return h ? { fila: h.fila, idx: h.idx } : null; };
+  const c = function (h, nombre) { return h ? colPor(h.fila, nombre) : -1; };
+  // ---- ventas y cancelaciones
+  const vw = L[0], hv = col(vw, 'FECHA');
+  if (!hv) return { error: 'en Ventas Walmart no encuentro FECHA' };
+  const iF = c(hv, 'FECHA'), iPz = c(hv, 'PIEZAS'), iM = c(hv, 'PRECIO'), iE = c(hv, 'ESTADO NORM'), iFu = c(hv, 'FULFILLMENT'),
+        iSe = c(hv, 'SEMAFORO'), iMo = c(hv, 'CANCEL MOTIVO ES');
+  const cubo = {}, canc = {};
+  vw.slice(hv.idx + 1).forEach(function (r) {
+    const d = fechaIsoTab_(r[iF]); if (!d) return;
+    const f = String(r[iFu] || '').toLowerCase() === 'fulfillment' ? 'w' : 's';
+    const e = String(r[iE] || '').toLowerCase();
+    if (e === 'cancelada') {
+      const mo = (iMo >= 0 && r[iMo]) ? String(r[iMo]).slice(0, 40) : 'Sin motivo';
+      const k = d + '|' + f + '|' + mo; (canc[k] = canc[k] || { d: d, f: f, mo: mo, n: 0 }).n++;
+      return;
+    }
+    const st = e === 'espera' ? 'e' : 'p';
+    const se = (iSe >= 0 && r[iSe]) ? String(r[iSe]).toUpperCase().slice(0, 20) : 'SIN DATO';
+    const k = d + '|' + f + '|' + st + '|' + se;
+    const o = cubo[k] = cubo[k] || { d: d, f: f, e: st, s: se, n: 0, pz: 0, m: 0 };
+    o.n++; o.pz += numTab_(r[iPz]) || 1; o.m += numTab_(r[iM]);
+  });
+  // ---- Seller Center y paqueteria (por dia de venta)
+  const sc = {}, pq = {};
+  const hs = col(L[1], 'ESTADO SELLER CENTER');
+  if (hs) { const iD = c(hs, 'FECHA PEDIDO'), iS = c(hs, 'ESTADO SELLER CENTER');
+    L[1].slice(hs.idx + 1).forEach(function (r) { const d = fechaIsoTab_(r[iD]); if (!d) return; const st = String(r[iS] || '').slice(0, 24) || 'Sin estado'; const k = d + '|' + st; (sc[k] = sc[k] || { d: d, st: st, n: 0 }).n++; }); }
+  const hp = col(L[2], 'Estatus real');
+  if (hp) { const iD = c(hp, 'Fecha venta'), iS = c(hp, 'Estatus real'), iQ = c(hp, 'Paqueteria');
+    L[2].slice(hp.idx + 1).forEach(function (r) { const d = fechaIsoTab_(r[iD]); if (!d) return; const st = String(r[iS] || '').slice(0, 30) || 'Sin estatus'; const q = /fedex/i.test(r[iQ] || '') ? 'FedEx' : (/dedicada/i.test(r[iQ] || '') ? 'Dedicada' : 'Otra'); const k = d + '|' + st + '|' + q; (pq[k] = pq[k] || { d: d, st: st, q: q, n: 0 }).n++; }); }
+  // ---- sobreventa WFS abiertas
+  let sobre = { abiertas: 0, porQue: [] };
+  const hsv = col(L[3], 'Referencia');
+  if (hsv) { const iQ = c(hsv, 'QUE PASO'); const m = {};
+    const fs = L[3].slice(hsv.idx + 1); sobre.abiertas = fs.length;
+    fs.forEach(function (r) { const q = (iQ >= 0 && r[iQ]) ? String(r[iQ]).replace(/\s+/g, ' ').slice(0, 60) : 'Sin dato'; m[q] = (m[q] || 0) + 1; });
+    sobre.porQue = Object.keys(m).map(function (k) { return { q: k, n: m[k] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 8); }
+  // ---- killers bajo minimo (SKU, producto, falta, % perdida, dias)
+  let killers = [];
+  const hk = col(L[4], 'SKU WALMART');
+  if (hk) { const iS = c(hk, 'SKU WALMART'), iP = c(hk, 'PRODUCTO'), iFa = c(hk, 'FALTA'), iPe = c(hk, '% PERDIDA'), iDi = c(hk, 'DIAS'), iK = c(hk, 'CATEGORIA KAM');
+    killers = L[4].slice(hk.idx + 1).filter(function (r) { return r[iS]; }).map(function (r) {
+      return { sku: r[iS], producto: String(r[iP] || '').slice(0, 70), falta: numTab_(r[iFa]), perdida: numTab_(r[iPe]), dias: numTab_(r[iDi]), kam: r[iK] || '' };
+    }).sort(function (a, b) { return b.perdida - a.perdida; }).slice(0, 15); }
+  // ---- resumen mensual
+  let meses = [];
+  const hr = col(L[5], 'MES');
+  if (hr) { const g = function (r, n) { return numTab_(r[c(hr, n)]); };
+    meses = L[5].slice(hr.idx + 1).filter(function (r) { return r[c(hr, 'MES')]; }).slice(0, 6).map(function (r) {
+      return { mes: r[c(hr, 'MES')], wfs: g(r, 'WFS'), seller: g(r, 'SELLER'), killers: g(r, 'KILLERS'), total: g(r, 'TOTAL'), diario: g(r, 'DIARIO'), estado: r[c(hr, 'ESTADO')] || '' }; }); }
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
+  const datos = { ventas: Object.keys(cubo).map(function (k) { return cubo[k]; }), cancel: Object.keys(canc).map(function (k) { return canc[k]; }),
+    sc: Object.keys(sc).map(function (k) { return sc[k]; }), pq: Object.keys(pq).map(function (k) { return pq[k]; }),
+    sobre: sobre, killers: killers, meses: meses, hoy: hoy, hora: new Date().toISOString(), cache: false };
+  _tableroCache = { t: ahora, datos: datos };
+  return datos;
+}
+
 let _reporteCache = { t: 0, datos: null };
 async function reporteHoja_() {
   const ahora = Date.now();
