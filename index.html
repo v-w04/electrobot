@@ -1897,7 +1897,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 /* v52 tablero adaptable: el diseño sigue el ANCHO REAL del tablero (monitor vertical, tablet), no de la ventana */
 #tablero{container-type:inline-size;container-name:tabc}
 #tablero .kpi{position:relative;overflow:hidden}
-#tablero .kpi-sp{position:absolute;right:12px;top:14px;width:34%;height:26px;opacity:.9}
+#tablero .kpi-sp{position:absolute;right:14px;top:auto;bottom:12px;width:34%;height:26px;opacity:.9}
 #tablero .kpi-v{font-size:calc(32px * var(--fs))}
 #tablero .mt-n{white-space:normal;overflow:visible;line-height:1.25}
 #tablero .tbk td:first-child{white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
@@ -1923,6 +1923,19 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
  #tablero .gauges{grid-template-columns:repeat(2,minmax(0,1fr))}
  #tablero .kpi-sp{display:none}
 }
+/* v54 tablero: tarjeta principal, rango visible, tabla ordenable */
+#tablero .tab-rango{font-weight:600;color:var(--hud-ink);font-size:calc(13px * var(--fs));padding:5px 12px;border:1px solid var(--hud-line);border-radius:999px;background:#0a1322}
+@container tabc (min-width:1280px){
+ #tablero .tab-kpis{grid-template-columns:1.7fr repeat(5,minmax(0,1fr))}
+ #tablero .kpi:first-child{background:linear-gradient(135deg,rgba(51,140,237,.28),#0a1322 75%);border-color:#1f4a86}
+ #tablero .kpi:first-child .kpi-v{font-size:calc(42px * var(--fs))}
+ #tablero .kpi:first-child .kpi-sp{width:46%;height:40px;top:auto;bottom:14px}
+}
+#tablero .tbk th.ord{cursor:pointer;user-select:none;white-space:nowrap}
+#tablero .tbk th.ord:hover{color:var(--hud-ink)}
+#tablero .tbk tbody tr:hover td{background:rgba(51,140,237,.08)}
+#tablero .tbk-mas{margin-top:10px;border:1px solid var(--hud-line);background:#0a1322;color:var(--hud-ink);border-radius:999px;padding:6px 16px;font:inherit;font-size:calc(13px * var(--fs));cursor:pointer}
+#tablero .tbk-mas:hover{border-color:var(--hud-blue)}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2018,7 +2031,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                 <div class="tab-grp" data-f="est" role="group" aria-label="Estado del pedido">
                   <button type="button" data-v="t">Todas</button><button type="button" data-v="p">Pagadas</button><button type="button" data-v="e">En espera</button>
                 </div>
-                <span class="tab-act" id="tab-act"></span>
+                <span class="tab-rango" id="tab-rango"></span><span class="tab-act" id="tab-act"></span>
               </div>
               <div class="tab-kpis" id="tab-kpis"></div>
               <div class="tab-grid">
@@ -3153,11 +3166,16 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     meters($('ch-pq'), ordenar(pqC, 6), AZUL, pqT);
     var scC = conteo(d.sc, R.d0, R.d1, 'st'); meters($('ch-sc'), ordenar(scC, 6), VIOLETA, Object.keys(scC).reduce(function (a, k) { return a + scC[k]; }, 0));
     // killers bajo minimo (ahora)
-    var K = d.killers || [];
-    $('tb-killers').innerHTML = K.length ? '<table class="tbk"><thead><tr><th>SKU</th><th>Producto</th><th>KAM</th><th class="num">Falta</th><th>% pérdida</th><th class="num">Días</th></tr></thead><tbody>' + K.slice(0, 10).map(function (k) {
-      var grave = k.perdida > 7; return '<tr><td>' + esc(k.sku) + '</td><td class="prod" title="' + esc(k.producto) + '">' + esc(k.producto) + '</td><td>' + esc(k.kam) + '</td><td class="num">' + din(k.falta) + '</td><td><span class="pd' + (grave ? '' : ' warn') + '" data-tip="' + (grave ? '❌ Más de 7 %: se cancela solo en Walmart y Odoo' : '⚠️ Revisar') + '"><b style="width:' + Math.min(60, k.perdida * 6) + 'px"></b>' + k.perdida.toFixed(1) + ' %</span></td><td class="num">' + ent(k.dias) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="vacio">Ninguno bajo el mínimo</div>';
+    var K = (d.killers || []).slice(), sk = TB.ks || 'perdida', dir = TB.kd || -1;
+    K.sort(function (a, b) { var x = a[sk], y = b[sk]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir; });
+    var verTodo = !!TB.kall, lim = verTodo ? 15 : 8;
+    var th = function (k, t, c) { return '<th class="' + (c || '') + ' ord" data-k="' + k + '" aria-sort="' + (sk === k ? (dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + (sk === k ? (dir < 0 ? ' ▾' : ' ▴') : '') + '</th>'; };
+    $('tb-killers').innerHTML = K.length ? '<table class="tbk"><thead><tr>' + th('sku', 'SKU') + th('producto', 'Producto') + th('kam', 'KAM') + th('falta', 'Falta', 'num') + th('perdida', '% pérdida') + th('dias', 'Días', 'num') + '</tr></thead><tbody>' + K.slice(0, lim).map(function (k) {
+      var grave = k.perdida > 7; return '<tr><td>' + esc(k.sku) + '</td><td class="prod" title="' + esc(k.producto) + '">' + esc(k.producto) + '</td><td>' + esc(k.kam) + '</td><td class="num">' + din(k.falta) + '</td><td><span class="pd' + (grave ? '' : ' warn') + '" data-tip="' + (grave ? '❌ Más de 7 %: se cancela solo en Walmart y Odoo' : '⚠️ Revisar') + '"><b style="width:' + Math.min(60, k.perdida * 6) + 'px"></b>' + k.perdida.toFixed(1) + ' %</span></td><td class="num">' + ent(k.dias) + '</td></tr>'; }).join('') + '</tbody></table>' + (K.length > 8 ? '<button type="button" class="tbk-mas" id="tbk-mas">' + (verTodo ? 'Ver menos' : 'Ver ' + Math.min(15, K.length) + ' de ' + K.length) + '</button>' : '') : '<div class="vacio">Ninguno bajo el mínimo</div>';
     $('ch-sobre').innerHTML = '<div class="kpi-v" style="margin-bottom:8px">' + ent(d.sobre.abiertas) + ' <small style="font-size:13px;color:var(--hud-mut);font-weight:400">abiertas</small></div><div id="m-sob"></div>';
     meters($('m-sob'), d.sobre.porQue.map(function (x) { return { q: x.q, n: x.n }; }), AZUL, d.sobre.abiertas);
+    var mn = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], fd = function (x) { return parseInt(x.slice(8), 10) + ' ' + mn[parseInt(x.slice(5, 7), 10) - 1]; };
+    var rr = $('tab-rango'); if (rr) rr.textContent = TB.f.per === 'todo' ? 'Todo el historial' : (R.d0 === R.d1 ? fd(R.d0) : fd(R.d0) + ' – ' + fd(R.d1)) + ' ' + R.d1.slice(0, 4);
     var h = new Date(d.hora); $('tab-act').textContent = 'Datos de ' + h.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' · se actualiza solo';
   }
   async function cargar() {
@@ -3176,6 +3194,12 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     var b = ev.target.closest && ev.target.closest('.tab-grp button'); if (!b) return;
     TB.f[b.parentNode.getAttribute('data-f')] = b.getAttribute('data-v');
     try { localStorage.setItem('em-tab-f', JSON.stringify(TB.f)); } catch (e) {}
+    render();
+  });
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest && ev.target.closest('#tb-killers th.ord, #tbk-mas'); if (!t) return;
+    if (t.id === 'tbk-mas') TB.kall = !TB.kall;
+    else { var k = t.getAttribute('data-k'); if (TB.ks === k) TB.kd = -(TB.kd || -1); else { TB.ks = k; TB.kd = (k === 'sku' || k === 'producto' || k === 'kam') ? 1 : -1; } }
     render();
   });
   document.addEventListener('mousemove', mostrarTip);
