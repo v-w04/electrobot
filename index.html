@@ -1945,6 +1945,13 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 #tablero .top-b i{position:absolute;left:0;top:0;bottom:0;background:#2b6fd6;border-radius:6px}
 #tablero .top-b span{position:absolute;right:8px;top:0;line-height:22px;font-size:calc(12.5px * var(--fs));font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
 #tablero .top-n{margin-top:3px;color:var(--hud-mut);font-size:calc(12.5px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v56 UX: buscador en Funciones, aviso de conexion, foco visible */
+#sub-buscar{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--hud-line);background:#0a1322;color:var(--hud-ink);font:inherit;font-size:calc(14px * var(--fs))}
+#sub-buscar:focus{outline:2px solid var(--hud-acc);outline-offset:1px}
+#sub-buscar[hidden],.subcomando[hidden]{display:none!important}
+#tablero .tab-aviso{color:#f0b44a;font-size:calc(12.5px * var(--fs));padding:5px 12px;border:1px solid #6a4d12;border-radius:999px;background:#21190a}
+#tablero button:focus-visible,#reporte button:focus-visible,#tablero th.ord:focus-visible{outline:2px solid var(--hud-acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#tablero *,#reporte *{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2040,7 +2047,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                 <div class="tab-grp" data-f="est" role="group" aria-label="Estado del pedido">
                   <button type="button" data-v="t">Todas</button><button type="button" data-v="p">Pagadas</button><button type="button" data-v="e">En espera</button>
                 </div>
-                <span class="tab-rango" id="tab-rango"></span><span class="tab-act" id="tab-act"></span>
+                <span class="tab-rango" id="tab-rango"></span><span class="tab-aviso" id="tab-aviso" role="status" hidden></span><span class="tab-act" id="tab-act"></span>
               </div>
               <div class="tab-kpis" id="tab-kpis"></div>
               <div class="tab-grid">
@@ -2819,11 +2826,24 @@ function abrirCategoria(catId) {
     b.addEventListener('click', s.action);
     grid.appendChild(b);
   });
+  var bus = document.getElementById('sub-buscar');
+  if (!bus) { bus = document.createElement('input'); bus.id = 'sub-buscar'; bus.type = 'search'; bus.autocomplete = 'off'; bus.setAttribute('aria-label', 'Buscar en esta lista'); grid.parentNode.insertBefore(bus, grid);
+    bus.addEventListener('input', function () { var q = bus.value.trim().toLowerCase(); grid.querySelectorAll('.subcomando').forEach(function (x) { x.hidden = q && x.textContent.toLowerCase().indexOf(q) < 0; }); }); }
+  bus.value = ''; bus.placeholder = 'Buscar en ' + cat.nombre.toLowerCase() + '…'; bus.hidden = cat.subs.length < 8;
   document.getElementById('modal-categoria').classList.add('active');
+  if (!bus.hidden && window.matchMedia('(hover:hover)').matches) setTimeout(function () { bus.focus(); }, 60);
 }
 function cerrarCategoria() {
   document.getElementById('modal-categoria').classList.remove('active');
 }
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') { var m = document.getElementById('modal-categoria'); if (m && m.classList.contains('active')) cerrarCategoria(); return; }
+  if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    var t = ev.target, tag = t && t.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+    var inp = document.querySelector('#welcome-card:not([hidden]) input[type="text"], #welcome-card:not([hidden]) textarea, input#user-input, textarea#user-input, .composer input, .composer textarea');
+    if (inp) { ev.preventDefault(); inp.focus(); }
+  }
+});
 function cerrarCategoriaBackdrop(ev) {
   if (ev.target.id === 'modal-categoria') cerrarCategoria();
 }
@@ -3196,6 +3216,10 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     var rr = $('tab-rango'); if (rr) rr.textContent = TB.f.per === 'todo' ? 'Todo el historial' : (R.d0 === R.d1 ? fd(R.d0) : fd(R.d0) + ' – ' + fd(R.d1)) + ' ' + R.d1.slice(0, 4);
     var h = new Date(d.hora); $('tab-act').textContent = 'Datos de ' + h.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' · se actualiza solo';
   }
+  function avisoTab(msg) {
+    var a = $('tab-aviso'); if (!a) return;
+    a.textContent = msg; a.hidden = !msg;
+  }
   async function cargar() {
     var w = $('welcome-card'); if (!w || w.offsetParent === null) return;
     try {
@@ -3204,9 +3228,9 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
       if (pin) headers['X-Access-Token'] = pin;
       var ctl = new AbortController(), corte = setTimeout(function () { ctl.abort(); }, 40000);
       var r = await fetch(WORKER_URL.replace(/\/api\/query$/, '/api/tablero'), { headers: headers, signal: ctl.signal }); clearTimeout(corte);
-      if (!r.ok) return; var d = await r.json(); if (!d || !Array.isArray(d.ventas)) return;
-      TB.d = d; w.classList.add('tabon'); $('tablero').hidden = false; render();
-    } catch (e) {}
+      if (!r.ok) { avisoTab(TB.d ? 'No se pudo actualizar (error ' + r.status + ')' : ''); return; } var d = await r.json(); if (!d || !Array.isArray(d.ventas)) return;
+      TB.d = d; TB.err = ''; w.classList.add('tabon'); $('tablero').hidden = false; render(); avisoTab('');
+    } catch (e) { avisoTab(TB.d ? 'Sin conexión: se muestran los datos de la última lectura' : ''); }
   }
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('.tab-grp button'); if (!b) return;
