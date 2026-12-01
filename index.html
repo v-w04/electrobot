@@ -1907,8 +1907,8 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 @container tabc (max-width:1279px){
  #tablero .tab-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
  #tablero .pan.p8,#tablero .pan.p4{grid-column:span 6}
- #tablero .tab-grid>.pan:nth-child(1),#tablero .tab-grid>.pan:nth-child(2),#tablero .tab-grid>.pan:nth-child(6){grid-column:span 12}
- #tablero .tab-grid>.pan:nth-child(6){order:10}
+ #tablero .tab-grid>.pan:nth-child(1),#tablero .tab-grid>.pan:nth-child(2),#tablero .tab-grid>.pan:nth-child(6),#tablero .tab-grid>.pan:nth-child(8){grid-column:span 12}
+ #tablero .tab-grid>.pan:nth-child(8){order:10}
  #tablero .col4{display:contents}
  #tablero .col4 .pan:last-child{grid-column:span 12;order:11}
  #tablero .col4 .pan:first-child{grid-column:span 6}
@@ -1936,6 +1936,15 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 #tablero .tbk tbody tr:hover td{background:rgba(51,140,237,.08)}
 #tablero .tbk-mas{margin-top:10px;border:1px solid var(--hud-line);background:#0a1322;color:var(--hud-ink);border-radius:999px;padding:6px 16px;font:inherit;font-size:calc(13px * var(--fs));cursor:pointer}
 #tablero .tbk-mas:hover{border-color:var(--hud-blue)}
+/* v55 productos mas vendidos y canal */
+#tablero .tgl{margin-left:auto;display:inline-flex;border:1px solid var(--hud-line);border-radius:999px;overflow:hidden}
+#tablero .tgl button{border:0;background:transparent;color:var(--hud-mut);font:inherit;font-size:calc(12px * var(--fs));padding:3px 12px;cursor:pointer}
+#tablero .tgl button[aria-pressed="true"]{background:var(--hud-blue);color:#fff}
+#tablero .top-r{margin:0 0 9px}
+#tablero .top-b{position:relative;height:22px;border-radius:6px;background:#12203a;overflow:hidden}
+#tablero .top-b i{position:absolute;left:0;top:0;bottom:0;background:#2b6fd6;border-radius:6px}
+#tablero .top-b span{position:absolute;right:8px;top:0;line-height:22px;font-size:calc(12.5px * var(--fs));font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+#tablero .top-n{margin-top:3px;color:var(--hud-mut);font-size:calc(12.5px * var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2043,7 +2052,9 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                 
                 
                 
-              <section class="pan p8"><h3>Killers bajo mínimo <small>ahora</small></h3><div id="tb-killers"></div></section>
+              <section class="pan p8"><h3>Productos más vendidos <span class="tgl" id="tgl-top" role="group" aria-label="Medir por"><button type="button" data-t="m" aria-pressed="true">$</button><button type="button" data-t="n" aria-pressed="false">Piezas</button></span></h3><div id="ch-top"></div></section>
+                <section class="pan p4"><h3>Ventas por canal</h3><div id="ch-canal"></div></section>
+                <section class="pan p8"><h3>Killers bajo mínimo <small>ahora</small></h3><div id="tb-killers"></div></section>
                 <div class="col4"><section class="pan"><h3>Seller Center</h3><div id="ch-sc"></div></section><section class="pan"><h3>Sobreventa WFS abiertas <small>ahora</small></h3><div id="ch-sobre"></div></section></div>
               </div>
               <div class="tab-tip" id="tab-tip" role="tooltip" hidden></div>
@@ -3165,6 +3176,13 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     meters($('ch-cancel'), ordenar(A.mot, 6).map(function (x) { return { q: x.q.replace(/\s+/g, ' '), n: x.n }; }), NARANJA, A.c);
     meters($('ch-pq'), ordenar(pqC, 6), AZUL, pqT);
     var scC = conteo(d.sc, R.d0, R.d1, 'st'); meters($('ch-sc'), ordenar(scC, 6), VIOLETA, Object.keys(scC).reduce(function (a, k) { return a + scC[k]; }, 0));
+    var tm = TB.top || 'm', tops = {};
+    (d.top || []).forEach(function (x) { if (!enRango(x.d, R.d0, R.d1) || (TB.f.can !== 't' && x.f !== TB.f.can)) return; var o = tops[x.sku] = tops[x.sku] || { sku: x.sku, p: x.p, n: 0, m: 0 }; o.n += x.n; o.m += x.m; });
+    var tl = Object.keys(tops).map(function (k) { return tops[k]; }).sort(function (a, b) { return b[tm] - a[tm]; }).slice(0, 8), tmx = tl.length ? tl[0][tm] : 1;
+    document.querySelectorAll('#tgl-top button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-t') === tm ? 'true' : 'false'); });
+    $('ch-top').innerHTML = tl.length ? tl.map(function (x) { return '<div class="top-r" data-tip="<b>' + esc(x.p || x.sku) + '</b><br>' + esc(x.sku) + '<br>' + din(x.m) + ' · ' + ent(x.n) + ' pzas"><div class="top-b"><i style="width:' + Math.max(3, x[tm] / tmx * 100) + '%"></i><span>' + (tm === 'm' ? din(x.m) : ent(x.n)) + '</span></div><div class="top-n" title="' + esc(x.p || x.sku) + '">' + esc(x.p || x.sku) + '</div></div>'; }).join('') : '<div class="vacio">' + ((d.top || []).length ? 'Sin ventas con estos filtros' : 'Sin datos de producto todavía') + '</div>';
+    var cw = A.w, cs = A.s, ct = cw + cs;
+    $('ch-canal').innerHTML = ct ? '<div class="seg"><i style="flex:' + cw + ';background:' + AZUL + '" data-tip="<b>WFS</b><br>' + din(cw) + ' · ' + pct(cw / ct) + '"></i><i style="flex:' + cs + ';background:' + VIOLETA + '" data-tip="<b>Seller</b><br>' + din(cs) + ' · ' + pct(cs / ct) + '"></i></div>' + [['WFS', cw, AZUL], ['Seller', cs, VIOLETA]].map(function (x) { return '<div class="mt"><span class="mt-n"><i class="sw" style="background:' + x[2] + '"></i>' + x[0] + '</span><span class="mt-b"><i style="width:' + Math.max(2, x[1] / ct * 100) + '%;background:' + x[2] + '"></i></span><span class="mt-v">' + corto(x[1]) + '</span></div>'; }).join('') : '<div class="vacio">Sin ventas con estos filtros</div>';
     // killers bajo minimo (ahora)
     var K = (d.killers || []).slice(), sk = TB.ks || 'perdida', dir = TB.kd || -1;
     K.sort(function (a, b) { var x = a[sk], y = b[sk]; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * dir; });
@@ -3202,6 +3220,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     else { var k = t.getAttribute('data-k'); if (TB.ks === k) TB.kd = -(TB.kd || -1); else { TB.ks = k; TB.kd = (k === 'sku' || k === 'producto' || k === 'kam') ? 1 : -1; } }
     render();
   });
+  document.addEventListener('click', function (ev) { var t = ev.target.closest && ev.target.closest('#tgl-top button'); if (!t) return; TB.top = t.getAttribute('data-t'); render(); });
   document.addEventListener('mousemove', mostrarTip);
   document.addEventListener('touchstart', function (ev) { var t = ev.target.closest && ev.target.closest('[data-tip]'); if (t) { var p = ev.touches[0]; mostrarTip({ target: t, clientX: p.clientX, clientY: p.clientY }); } }, { passive: true });
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(render, 150); });

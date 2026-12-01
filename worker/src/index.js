@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.18';
+const BOT_VERSION    = 'v8.19';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -228,7 +228,7 @@ export default {
       return jsonCors(rep, rep.error ? 502 : 200);
     }
 
-    // ── GET /api/tablero: datos ya agregados (por dia) para el tablero del inicio de la app web (v8.18).
+    // ── GET /api/tablero: datos ya agregados (por dia) para el tablero del inicio de la app web (v8.19).
     if (url.pathname === '/api/tablero' && request.method === 'GET') {
       if (!pinValido_(request, env)) return jsonCors({ error: 'PIN requerido', pin: true }, 401);
       if (!limiteUso_((request.headers.get('CF-Connecting-IP') || 'x') + ':tab')) {
@@ -3371,7 +3371,7 @@ async function csvMultilinea_(sheetId, sheetName) {
   return null;
 }
 // ============================================================
-// TABLERO DEL INICIO (v8.18): agrega por dia las hojas de ventas, cancelaciones, Seller Center y paqueteria.
+// TABLERO DEL INICIO (v8.19): agrega por dia las hojas de ventas, cancelaciones, Seller Center y paqueteria.
 // El cliente filtra por periodo/canal/estado sobre estos agregados (nunca recibe filas con datos de clientes).
 // ============================================================
 let _tableroCache = { t: 0, datos: null };
@@ -3394,8 +3394,9 @@ async function tableroDatos_() {
   const vw = L[0], hv = col(vw, 'FECHA');
   if (!hv) return { error: 'en Ventas Walmart no encuentro FECHA' };
   const iF = c(hv, 'FECHA'), iPz = c(hv, 'PIEZAS'), iM = c(hv, 'PRECIO'), iE = c(hv, 'ESTADO NORM'), iFu = c(hv, 'FULFILLMENT'),
-        iSe = c(hv, 'SEMAFORO'), iMo = c(hv, 'CANCEL MOTIVO ES');
-  const cubo = {}, canc = {};
+        iSe = c(hv, 'SEMAFORO'), iMo = c(hv, 'CANCEL MOTIVO ES'),
+        iSk = c(hv, ['SKU WALMART', 'SKU']), iNm = c(hv, ['NOMBRE PRODUCTO', 'PRODUCTO', 'DESCRIPCION', 'NOMBRE']);
+  const cubo = {}, canc = {}, topm = {};
   vw.slice(hv.idx + 1).forEach(function (r) {
     const d = fechaIsoTab_(r[iF]); if (!d) return;
     const f = String(r[iFu] || '').toLowerCase() === 'fulfillment' ? 'w' : 's';
@@ -3410,7 +3411,16 @@ async function tableroDatos_() {
     const k = d + '|' + f + '|' + st + '|' + se;
     const o = cubo[k] = cubo[k] || { d: d, f: f, e: st, s: se, n: 0, pz: 0, m: 0 };
     o.n++; o.pz += numTab_(r[iPz]) || 1; o.m += numTab_(r[iM]);
+    if (iSk >= 0 && r[iSk]) {
+      const sk = String(r[iSk]).slice(0, 40), kk = d + '|' + f + '|' + sk;
+      const t = topm[kk] = topm[kk] || { d: d, f: f, sku: sk, p: iNm >= 0 ? String(r[iNm] || '').slice(0, 60) : '', n: 0, m: 0 };
+      t.n += numTab_(r[iPz]) || 1; t.m += numTab_(r[iM]);
+    }
   });
+  // top productos: se conservan solo los 120 SKU con mas venta total (el navegador filtra por periodo y canal)
+  const totSku = {}; Object.keys(topm).forEach(function (k) { totSku[topm[k].sku] = (totSku[topm[k].sku] || 0) + topm[k].m; });
+  const mejores = {}; Object.keys(totSku).sort(function (x, y) { return totSku[y] - totSku[x]; }).slice(0, 120).forEach(function (k) { mejores[k] = 1; });
+  const top = Object.keys(topm).map(function (k) { return topm[k]; }).filter(function (t) { return mejores[t.sku]; });
   // ---- Seller Center y paqueteria (por dia de venta)
   const sc = {}, pq = {};
   const hs = col(L[1], 'ESTADO SELLER CENTER');
@@ -3442,7 +3452,7 @@ async function tableroDatos_() {
   const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date());
   const datos = { ventas: Object.keys(cubo).map(function (k) { return cubo[k]; }), cancel: Object.keys(canc).map(function (k) { return canc[k]; }),
     sc: Object.keys(sc).map(function (k) { return sc[k]; }), pq: Object.keys(pq).map(function (k) { return pq[k]; }),
-    sobre: sobre, killers: killers, meses: meses, hoy: hoy, hora: new Date().toISOString(), cache: false };
+    sobre: sobre, top: top, killers: killers, meses: meses, hoy: hoy, hora: new Date().toISOString(), cache: false };
   _tableroCache = { t: ahora, datos: datos };
   return datos;
 }
