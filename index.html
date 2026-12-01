@@ -1894,6 +1894,35 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 #reporte .rep-tile:focus-visible{outline:2px solid var(--hud-acc)}
 @media (max-width:700px){#reporte .rep-tile.abierta{grid-column:auto}}
 #tablero .tab-filtros{background:#08111f!important;box-shadow:0 8px 16px #050b14}
+/* v52 tablero adaptable: el diseño sigue el ANCHO REAL del tablero (monitor vertical, tablet), no de la ventana */
+#tablero{container-type:inline-size;container-name:tabc}
+#tablero .kpi{position:relative;overflow:hidden}
+#tablero .kpi-sp{position:absolute;right:12px;top:14px;width:34%;height:26px;opacity:.9}
+#tablero .kpi-v{font-size:calc(32px * var(--fs))}
+#tablero .mt-n{white-space:normal;overflow:visible;line-height:1.25}
+#tablero .tbk td:first-child{white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#tablero .tbk .pd{white-space:nowrap}
+#tablero .tbk .prod{max-width:0;width:100%}
+#tablero .tbk th.num:last-child,#tablero .tbk td.num:last-child{padding-right:0}
+@container tabc (max-width:1279px){
+ #tablero .tab-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tablero .pan.p8,#tablero .pan.p4{grid-column:span 6}
+ #tablero .tab-grid>.pan:nth-child(1),#tablero .tab-grid>.pan:nth-child(2),#tablero .tab-grid>.pan:nth-child(6){grid-column:span 12}
+ #tablero .tab-grid>.pan:nth-child(6){order:10}
+ #tablero .col4{display:contents}
+ #tablero .col4 .pan:last-child{grid-column:span 12;order:11}
+ #tablero .col4 .pan:first-child{grid-column:span 6}
+ #tablero .gauges{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container tabc (max-width:900px){
+ #tablero .tbk th:nth-child(3),#tablero .tbk td:nth-child(3){display:none}
+}
+@container tabc (max-width:640px){
+ #tablero .tab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tablero .pan.p8,#tablero .pan.p4,#tablero .col4 .pan:first-child,#tablero .col4 .pan:last-child{grid-column:span 12}
+ #tablero .gauges{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tablero .kpi-sp{display:none}
+}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -3071,6 +3100,11 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     var d = (act - prev) / prev, bien = inverso ? d <= 0 : d >= 0;
     return '<span class="kpi-d ' + (bien ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + ' % vs periodo anterior</span>';
   }
+  function spark(v, color) {
+    if (v.length < 2) return '';
+    var mx = Math.max.apply(null, v) || 1, w = 100, h = 26, p = v.map(function (x, i) { return (i / (v.length - 1) * w).toFixed(1) + ',' + (h - 2 - x / mx * (h - 6)).toFixed(1); });
+    return '<svg class="kpi-sp" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + p.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
   var COL_SEM = { 'KILLER': AZUL, 'OK': VIOLETA, 'BAJO MINIMO': NARANJA };
   function render() {
     var d = TB.d; if (!d) return;
@@ -3087,6 +3121,14 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
       ['Venta por día', corto(A.m / dias), din(A.m / dias), '<span class="kpi-d">' + dias + (dias === 1 ? ' día' : ' días') + '</span>'],
       ['Cancelaciones', ent(A.c), ent(A.c), delta(A.c, P && P.c, true, R.prev)]
     ].map(function (k) { return '<div class="kpi" data-tip="' + esc(k[0] + ': ' + k[2]) + '"><span class="kpi-t">' + k[0] + '</span><span class="kpi-v">' + k[1] + '</span>' + k[3] + '</div>'; }).join('');
+    (function () {
+      var nd = Math.min(R.len, 92), ms = [], ns = [];
+      for (var q = 0; q < nd; q++) { var dd = A.dia[suma(R.d1, -(nd - 1 - q))] || { w: 0, s: 0, n: 0 }; ms.push(dd.w + dd.s); ns.push(dd.n); }
+      var ks = $('tab-kpis').children;
+      if (ks[0]) ks[0].insertAdjacentHTML('beforeend', spark(ms, AZUL));
+      if (ks[1]) ks[1].insertAdjacentHTML('beforeend', spark(ns, VIOLETA));
+      if (ks[4]) ks[4].insertAdjacentHTML('beforeend', spark(ms, AZUL));
+    })();
     // ventas por dia
     var lista = []; for (var i = 0; i < Math.min(R.len, 92); i++) { var di = suma(R.d1, -(Math.min(R.len, 92) - 1 - i)); var q = A.dia[di] || { w: 0, s: 0, n: 0 }; lista.push({ d: di, v: { w: q.w, s: q.s }, n: q.n }); }
     var ser = []; if (TB.f.can !== 's') ser.push({ k: 'w', nombre: 'WFS', color: AZUL }); if (TB.f.can !== 'w') ser.push({ k: 's', nombre: 'Seller', color: VIOLETA });
