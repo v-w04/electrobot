@@ -1952,6 +1952,34 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 #tablero .tab-aviso{color:#f0b44a;font-size:calc(12.5px * var(--fs));padding:5px 12px;border:1px solid #6a4d12;border-radius:999px;background:#21190a}
 #tablero button:focus-visible,#reporte button:focus-visible,#tablero th.ord:focus-visible{outline:2px solid var(--hud-acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#tablero *,#reporte *{transition:none!important;animation:none!important}}
+/* v57 movil: barra inferior, filtros compactos, tarjetas cortas */
+.bnav{display:none}
+@media (max-width:640px){
+ .topbar-actions,#btn-inicio{display:none!important}
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ .bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(7,14,26,.96);backdrop-filter:blur(10px);border-top:1px solid var(--hud-line)}
+ body.en-inicio .bnav{display:grid}
+ body:not(.en-inicio){padding-bottom:0}
+ .bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:var(--hud-mut);font:inherit;font-size:11px;padding:6px 0;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ .bnav button i{font-size:19px}
+ .bnav button:active,.bnav button:focus-visible{background:rgba(51,140,237,.18);color:var(--hud-ink);outline:none}
+}
+@container tabc (max-width:640px){
+ #tablero .tab-filtros{padding:8px;gap:8px;border-radius:14px}
+ #tablero .tab-grp{flex:1 1 auto}
+ #tablero .tab-grp button{padding:6px 10px;font-size:12.5px}
+ #tablero .tab-grp[data-f="per"]{flex:1 1 100%}
+ #tablero .tab-grp[data-f="can"],#tablero .tab-grp[data-f="est"]{flex:1 1 calc(50% - 4px);justify-content:space-between}
+ #tablero .tab-grp[data-f="can"] button,#tablero .tab-grp[data-f="est"] button{padding:6px 7px;font-size:12px;flex:1}
+ #tablero .tab-act{display:none}
+ #tablero .tab-rango{font-size:12px;padding:4px 10px}
+ #tablero .kpi .vs{display:none}
+ #tablero .kpi{min-height:78px;padding:10px 12px}
+ #tablero .kpi-v{font-size:22px}
+ #tablero .kpi-t{font-size:12px}
+ #tablero .pan{padding:12px 12px 14px;border-radius:16px}
+ #tablero .tab-grid,#tablero .tab-kpis{gap:10px}
+}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2006,6 +2034,12 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
       </div>
     </div>
 
+    <nav class="bnav" id="bnav" aria-label="Navegación principal">
+      <button type="button" onclick="limpiarChat()" aria-label="Inicio"><i class="fas fa-house"></i><span>Inicio</span></button>
+      <button type="button" id="bn-preg" aria-label="Preguntar"><i class="fas fa-comment-dots"></i><span>Preguntar</span></button>
+      <button type="button" onclick="abrirCategoria('funciones')" aria-label="Funciones del Sheet"><i class="fas fa-bolt"></i><span>Funciones</span></button>
+      <button type="button" onclick="sendMessage('ayuda')" aria-label="Ayuda"><i class="fas fa-circle-info"></i><span>Ayuda</span></button>
+    </nav>
     <!-- Chat frame -->
     <div class="chat-frame">
       <div class="chat-main" id="chat-main">
@@ -2045,7 +2079,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                   <button type="button" data-v="t">Todos</button><button type="button" data-v="w">WFS</button><button type="button" data-v="s">Seller</button>
                 </div>
                 <div class="tab-grp" data-f="est" role="group" aria-label="Estado del pedido">
-                  <button type="button" data-v="t">Todas</button><button type="button" data-v="p">Pagadas</button><button type="button" data-v="e">En espera</button>
+                  <button type="button" data-v="t">Todas</button><button type="button" data-v="p">Pagadas</button><button type="button" data-v="e">Espera</button>
                 </div>
                 <span class="tab-rango" id="tab-rango"></span><span class="tab-aviso" id="tab-aviso" role="status" hidden></span><span class="tab-act" id="tab-act"></span>
               </div>
@@ -2987,6 +3021,17 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 // v48: Reporte del inicio = hoja "Reporte" de Sheet Site (worker /api/reporte). Se vuelve a leer cada 60 s y al volver a la pestana.
 // Orden fijo de ella: primero lo bien, luego avisos, al final lo rojo y los pasos de ACCION. Sin PIN o con error queda oculto.
 var _repTimer = null;
+(function () {
+  var bn = document.getElementById('bnav'); if (!bn) return;
+  var w = document.getElementById('welcome-card');
+  function sync() { var enInicio = w && w.style.display !== 'none'; document.body.classList.toggle('en-inicio', !!enInicio); }
+  if (w) new MutationObserver(sync).observe(w, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+  sync();
+  document.getElementById('bn-preg').addEventListener('click', function () {
+    var t = document.querySelector('#welcome-card input[type="text"], #welcome-card textarea, #message-input');
+    if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.focus(); }
+  });
+})();
 var _repF = 'all';
 try { _repF = localStorage.getItem('em-rep-f') || 'all'; } catch (e) {}
 function pintarRepTiles_() {
@@ -3140,9 +3185,9 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   }
   function delta(act, prev, inverso, ok) {
     if (!ok) return '<span class="kpi-d">&nbsp;</span>';
-    if (!prev) return '<span class="kpi-d">sin periodo anterior para comparar</span>';
+    if (!prev) return '<span class="kpi-d">sin comparativo<span class="vs"> con el periodo anterior</span></span>';
     var d = (act - prev) / prev, bien = inverso ? d <= 0 : d >= 0;
-    return '<span class="kpi-d ' + (bien ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + ' % vs periodo anterior</span>';
+    return '<span class="kpi-d ' + (bien ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + ' %<span class="vs"> vs periodo anterior</span></span>';
   }
   function spark(v, color) {
     if (v.length < 2) return '';
