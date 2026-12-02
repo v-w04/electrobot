@@ -2024,6 +2024,10 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 @media (max-width:640px){ .bnav button{min-height:54px;font-size:12px} }
 
 #status-text{font-size:11px!important}
+
+/* v61: acciones largas del plan: máx. 3 líneas, toque para ver todo */
+.plan-t span{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.plan-t span.abierta{-webkit-line-clamp:unset;display:block}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -3125,6 +3129,7 @@ function pintarPlanEn_(box) {
   box.appendChild(ul);
   box.appendChild(el('p', 'plan-n', 'Horario de 9:00 a 18:00, con pausa de 14:00 a 15:00. Los tiempos son estimados.'));
   box.hidden = false;
+  ul.addEventListener('click', function (ev) { var x = ev.target; if (x.tagName === 'SPAN' && x.parentNode.className === 'plan-t') x.classList.toggle('abierta'); });
   ul.addEventListener('change', function (ev) {
     var c = ev.target; if (!c.getAttribute || !c.getAttribute('data-id')) return;
     if (c.checked) hechos[c.getAttribute('data-id')] = 1; else delete hechos[c.getAttribute('data-id')];
