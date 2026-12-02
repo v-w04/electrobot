@@ -1980,6 +1980,25 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
  #tablero .pan{padding:12px 12px 14px;border-radius:16px}
  #tablero .tab-grid,#tablero .tab-kpis{gap:10px}
 }
+
+.pin-gate{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--hud-line);border-radius:16px;background:#0a1322;color:#e6eefc;text-align:left}
+.pin-gate b{font-size:15px}.pin-gate span{font-size:13px;opacity:.7}
+.pin-gate form{display:flex;gap:8px;margin-top:4px}
+.pin-gate input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border:1px solid var(--hud-line);border-radius:10px;background:transparent;color:inherit}
+.pin-gate button{font-size:15px;font-weight:600;padding:10px 18px;border:0;border-radius:10px;background:#0071dc;color:#fff}
+.pin-gate em{font-size:12px;font-style:normal;opacity:.7}
+
+.plan{margin:0 0 16px;padding:14px 16px;border:1px solid var(--hud-line);border-radius:16px;background:#0a1322;color:#e6eefc;text-align:left}
+.plan-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.plan-h h3{margin:0;font-size:16px}.plan-h span{font-size:13px;opacity:.7}
+.plan-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.plan-i{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--hud-line)}
+.plan-i:first-child{border-top:0}
+.plan-i input{width:18px;height:18px;margin-top:2px}
+.plan-t{display:flex;flex-direction:column;gap:2px;font-size:13px;min-width:0}.plan-t b{font-size:14px}
+.plan-i time{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.plan-i.hecho .plan-t{opacity:.45;text-decoration:line-through}
+.plan-n{margin:8px 0 0;font-size:12px;opacity:.6}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2107,6 +2126,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
                 <span class="rep-cuenta" id="rep-cuenta"></span>
                 <span class="rep-hora" id="rep-hora"></span>
               </div>
+              <section class="plan" id="rep-plan" aria-label="Qué tengo por hacer" hidden></section>
               <div class="rep-filtros" id="rep-filtros"></div>
               <div class="rep-lista" id="rep-lista"></div>
               <div class="rep-accion" id="rep-accion" hidden></div>
@@ -3001,6 +3021,7 @@ async function cargarMonitores_() {
     const ctl = new AbortController(); const corte = setTimeout(function () { ctl.abort(); }, 25000);
     const r = await fetch(WORKER_URL.replace(/\/api\/query$/, '/api/resumen'), { headers: headers, signal: ctl.signal });
     clearTimeout(corte);
+    if (r.status === 401) { window.emPinGate && window.emPinGate(true); return; }
     if (!r.ok) return;
     const d = await r.json();
     const f = function (v) { return (typeof v === 'number') ? v.toLocaleString('es-MX') : '—'; };
@@ -3034,6 +3055,52 @@ var _repTimer = null;
 })();
 var _repF = 'all';
 try { _repF = localStorage.getItem('em-rep-f') || 'all'; } catch (e) {}
+
+// v58: "Qué tengo por hacer": programa de tiempos armado con las ACCIONES de la hoja Reporte
+function pintarPlan_() {
+  var box = document.getElementById('rep-plan'); if (!box || !window._repFilas) return;
+  var hoy = new Date(), clave = 'em-plan-' + hoy.getFullYear() + '-' + (hoy.getMonth() + 1) + '-' + hoy.getDate();
+  var hechos = {}; try { hechos = JSON.parse(localStorage.getItem(clave) || '{}'); } catch (e) {}
+  var MIN = [[/CANCEL/, 25], [/KILLER/, 25], [/CASOS/, 30], [/SOBREVENTA/, 20], [/PRECIO/, 15], [/PEDIDOS EN RIESGO|GUIAS|RASTREO/, 20], [/RECOLEC/, 10], [/BUZON/, 10], [/CONEXION/, 10]];
+  var items = window._repFilas.filter(function (f) { return f.accion && (f.estado === 'bad' || f.estado === 'warn'); })
+    .sort(function (a, b) { return (a.estado === 'bad' ? 0 : 1) - (b.estado === 'bad' ? 0 : 1); })
+    .map(function (f) {
+      var m = 15, A = String(f.area || '').toUpperCase();
+      for (var i = 0; i < MIN.length; i++) if (MIN[i][0].test(A)) { m = MIN[i][1]; break; }
+      return { id: A + '|' + f.pregunta, area: f.area, estado: f.estado, texto: f.accion, min: m };
+    });
+  box.textContent = '';
+  if (!items.length) { box.hidden = true; return; }
+  var el = function (tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
+  var pend = items.filter(function (i) { return !hechos[i.id]; });
+  var t = hoy.getHours() * 60 + Math.ceil(hoy.getMinutes() / 5) * 5; if (t < 540) t = 540;
+  var FIN = 1080, hora = function (m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  var tot = pend.reduce(function (a, i) { return a + i.min; }, 0);
+  var h = el('div', 'plan-h'); h.appendChild(el('h3', '', '\u00BFQu\u00E9 tengo por hacer?'));
+  h.appendChild(el('span', '', pend.length ? pend.length + ' pendientes \u00B7 ~' + (tot >= 60 ? Math.floor(tot / 60) + ' h ' + (tot % 60 ? tot % 60 + ' min' : '') : tot + ' min') : 'Todo hecho por hoy \u2705'));
+  box.appendChild(h);
+  var ul = el('ol', 'plan-l');
+  items.forEach(function (i) {
+    var li = el('li', 'plan-i ' + i.estado + (hechos[i.id] ? ' hecho' : ''));
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!hechos[i.id]; cb.setAttribute('data-id', i.id); cb.setAttribute('aria-label', 'Hecho');
+    var cuando = '';
+    if (!hechos[i.id]) {
+      if (t >= 840 && t < 900) t = 900;
+      if (t + i.min > FIN) cuando = 'Ma\u00F1ana'; else { cuando = hora(t) + '\u2013' + hora(t + i.min); t += i.min + 5; }
+    } else cuando = 'Hecho';
+    var tx = el('div', 'plan-t'); tx.appendChild(el('b', '', (i.estado === 'bad' ? '\u274C ' : '\u26A0\uFE0F ') + i.area)); tx.appendChild(el('span', '', i.texto));
+    li.appendChild(cb); li.appendChild(tx); li.appendChild(el('time', '', cuando)); ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  box.appendChild(el('p', 'plan-n', 'Horario de 9:00 a 18:00, con pausa de 14:00 a 15:00. Los tiempos son estimados.'));
+  box.hidden = false;
+  ul.addEventListener('change', function (ev) {
+    var c = ev.target; if (!c.getAttribute || !c.getAttribute('data-id')) return;
+    if (c.checked) hechos[c.getAttribute('data-id')] = 1; else delete hechos[c.getAttribute('data-id')];
+    try { localStorage.setItem(clave, JSON.stringify(hechos)); } catch (e) {}
+    pintarPlan_();
+  });
+}
 function pintarRepTiles_() {
   const lista = document.getElementById('rep-lista'); if (!lista || !window._repFilas) return;
   const el = function (tag, cls, txt) { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
@@ -3055,6 +3122,7 @@ function pintarRepTiles_() {
     if (f.accion) t.appendChild(el('p', 'rep-acc', '\u26A1 ' + f.accion));
     lista.appendChild(t);
   });
+  pintarPlan_();
 }
 document.addEventListener('click', function (ev) {
   const b = ev.target.closest && ev.target.closest('#rep-filtros button');
@@ -3074,6 +3142,7 @@ async function cargarReporte_() {
     const ctl = new AbortController(); const corte = setTimeout(function () { ctl.abort(); }, 25000);
     const r = await fetch(WORKER_URL.replace(/\/api\/query$/, '/api/reporte'), { headers: headers, signal: ctl.signal });
     clearTimeout(corte);
+    if (r.status === 401) { window.emPinGate && window.emPinGate(true); return; }
     if (!r.ok) return;
     const d = await r.json();
     if (!d || !Array.isArray(d.filas)) return;
@@ -3273,7 +3342,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
       if (pin) headers['X-Access-Token'] = pin;
       var ctl = new AbortController(), corte = setTimeout(function () { ctl.abort(); }, 40000);
       var r = await fetch(WORKER_URL.replace(/\/api\/query$/, '/api/tablero'), { headers: headers, signal: ctl.signal }); clearTimeout(corte);
-      if (!r.ok) { avisoTab(TB.d ? 'No se pudo actualizar (error ' + r.status + ')' : ''); return; } var d = await r.json(); if (!d || !Array.isArray(d.ventas)) return;
+      if (r.status === 401) { window.emPinGate && window.emPinGate(true); return; } if (!r.ok) { avisoTab(TB.d ? 'No se pudo actualizar (error ' + r.status + ')' : 'No se pudo cargar el tablero (error ' + r.status + '). Reintento en 1 min.'); return; } var d = await r.json(); if (!d || !Array.isArray(d.ventas)) return;
       TB.d = d; TB.err = ''; w.classList.add('tabon'); $('tablero').hidden = false; render(); avisoTab('');
     } catch (e) { avisoTab(TB.d ? 'Sin conexión: se muestran los datos de la última lectura' : ''); }
   }
@@ -3799,6 +3868,28 @@ window.addEventListener('load', () => {
     b.setAttribute('aria-expanded', on ? 'true' : 'false');
     b.textContent = on ? 'Menos opciones' : 'Más opciones';
   });
+})();
+</script>
+<script>
+(function () {
+  function recargar() { try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) {} if (window.emRecargarTodo) window.emRecargarTodo(); }
+  window.emPinGate = function (mostrar) {
+    var w = document.getElementById('welcome-card'); if (!w) return;
+    var c = document.getElementById('pin-gate');
+    if (!mostrar) { if (c) c.remove(); return; }
+    if (c) return;
+    c = document.createElement('div'); c.id = 'pin-gate'; c.className = 'pin-gate';
+    c.innerHTML = '<b>Escribe tu PIN para ver los monitores y el Reporte</b><span>Solo hace falta una vez en este dispositivo.</span>' +
+      '<form><input type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="PIN"><button type="submit">Entrar</button></form><em></em>';
+    c.querySelector('form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var v = c.querySelector('input').value.trim(); if (!v) return;
+      try { localStorage.setItem('em-bot-pin', v); } catch (e) {}
+      c.querySelector('em').textContent = 'Cargando…';
+      window.emPinGate(false); recargar();
+    });
+    w.insertBefore(c, w.firstChild);
+  };
 })();
 </script>
 </body>
