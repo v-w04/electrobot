@@ -11,7 +11,7 @@
  * para que los navegadores actualicen automáticamente.
  */
 
-const CACHE_VERSION = 'v61';
+const CACHE_VERSION = 'v62';
 const CACHE_NAME = 'bot-em-' + CACHE_VERSION;
 
 // Font Awesome (CDN) — se precachea para que los íconos no se rompan
@@ -38,7 +38,7 @@ self.addEventListener('install', event => {
     caches.open(CACHE_NAME)
       .then(cache =>
         // Locales: críticos (deben cachear). FA: best-effort (no aborta si falla).
-        cache.addAll(locales).then(() =>
+        cache.addAll(locales.map(u => new Request(u, { cache: 'reload' }))).then(() => // 'reload' = saltar la cache HTTP (GitHub Pages sirve hasta 10 min la version vieja)
           cache.add(new Request(FA_CSS, { mode: 'cors', credentials: 'omit' })).catch(() => {})
         )
       )
