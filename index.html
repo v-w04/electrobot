@@ -1957,7 +1957,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 @media (max-width:640px){
  .topbar-actions,#btn-inicio{display:none!important}
  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
- .bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(7,14,26,.96);backdrop-filter:blur(10px);border-top:1px solid var(--hud-line)}
+ .bnav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:none;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(7,14,26,.96);backdrop-filter:blur(10px);border-top:1px solid var(--hud-line)}
  body.en-inicio .bnav{display:grid}
  body:not(.en-inicio){padding-bottom:0}
  .bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:var(--hud-mut);font:inherit;font-size:11px;padding:6px 0;border-radius:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1999,6 +1999,16 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
 .plan-i time{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .plan-i.hecho .plan-t{opacity:.45;text-decoration:line-through}
 .plan-n{margin:8px 0 0;font-size:12px;opacity:.6}
+
+.plan-badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:#e76624;color:#fff;font-weight:600;font-size:11px;line-height:18px;font-style:normal;text-align:center;margin-left:4px}
+.bnav button{position:relative}.bnav .plan-badge{position:absolute;top:0;left:55%;margin:0}
+.plan-modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,14,.72);backdrop-filter:blur(4px)}
+.plan-modal.abierto{display:flex}
+.plan-card{position:relative;width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:18px;background:#0a1322;border:1px solid var(--hud-line);padding:6px}
+.plan-card .plan{margin:0;border:0;background:transparent;padding:12px 14px 10px}
+.plan-x{position:absolute;top:6px;right:8px;z-index:2;width:34px;height:34px;border:0;border-radius:17px;background:transparent;color:#e6eefc;font-size:26px;cursor:pointer}
+.plan-card .plan-h{padding-right:34px}
+.plan-vacio{margin:0;padding:10px 0;font-size:14px}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2042,6 +2052,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="topbar-btn" type="button" onclick="abrirPlan()" title="Qué tengo por hacer hoy"><i class="fas fa-list-check"></i> Por hacer <span class="plan-badge" hidden></span></button>
         <button class="topbar-btn" onclick="abrirCategoria('funciones')" title="Funciones del menú Site Sheet" aria-label="Funciones del menú Site Sheet">
           <i class="fas fa-bolt"></i>
           Funciones
@@ -2057,8 +2068,12 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
       <button type="button" onclick="limpiarChat()" aria-label="Inicio"><i class="fas fa-house"></i><span>Inicio</span></button>
       <button type="button" id="bn-preg" aria-label="Preguntar"><i class="fas fa-comment-dots"></i><span>Preguntar</span></button>
       <button type="button" onclick="abrirCategoria('funciones')" aria-label="Funciones del Sheet"><i class="fas fa-bolt"></i><span>Funciones</span></button>
+      <button type="button" onclick="abrirPlan()" aria-label="Por hacer"><i class="fas fa-list-check"></i><span>Por hacer</span><em class="plan-badge" hidden></em></button>
       <button type="button" onclick="sendMessage('ayuda')" aria-label="Ayuda"><i class="fas fa-circle-info"></i><span>Ayuda</span></button>
     </nav>
+    <div class="plan-modal" id="plan-modal" aria-hidden="true" role="dialog" aria-label="Qué tengo por hacer" onclick="if(event.target===this)cerrarPlan()">
+      <div class="plan-card"><button type="button" class="plan-x" id="plan-x" onclick="cerrarPlan()" aria-label="Cerrar">&times;</button><section class="plan" id="plan-body"></section></div>
+    </div>
     <!-- Chat frame -->
     <div class="chat-frame">
       <div class="chat-main" id="chat-main">
@@ -3057,8 +3072,8 @@ var _repF = 'all';
 try { _repF = localStorage.getItem('em-rep-f') || 'all'; } catch (e) {}
 
 // v58: "Qué tengo por hacer": programa de tiempos armado con las ACCIONES de la hoja Reporte
-function pintarPlan_() {
-  var box = document.getElementById('rep-plan'); if (!box || !window._repFilas) return;
+function pintarPlanEn_(box) {
+  if (!box || !window._repFilas) return;
   var hoy = new Date(), clave = 'em-plan-' + hoy.getFullYear() + '-' + (hoy.getMonth() + 1) + '-' + hoy.getDate();
   var hechos = {}; try { hechos = JSON.parse(localStorage.getItem(clave) || '{}'); } catch (e) {}
   var MIN = [[/CANCEL/, 25], [/KILLER/, 25], [/CASOS/, 30], [/SOBREVENTA/, 20], [/PRECIO/, 15], [/PEDIDOS EN RIESGO|GUIAS|RASTREO/, 20], [/RECOLEC/, 10], [/BUZON/, 10], [/CONEXION/, 10]];
@@ -3070,11 +3085,12 @@ function pintarPlan_() {
       return { id: A + '|' + f.pregunta, area: f.area, estado: f.estado, texto: f.accion, min: m };
     });
   box.textContent = '';
-  if (!items.length) { box.hidden = true; return; }
+  if (!items.length) { window._planPend = 0; if (box.id === 'plan-body') { box.appendChild(el('p', 'plan-vacio', 'No hay nada pendiente por ahora \u2705')); box.hidden = false; } else box.hidden = true; return; }
   var el = function (tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
   var pend = items.filter(function (i) { return !hechos[i.id]; });
   var t = hoy.getHours() * 60 + Math.ceil(hoy.getMinutes() / 5) * 5; if (t < 540) t = 540;
   var FIN = 1080, hora = function (m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  window._planPend = pend.length;
   var tot = pend.reduce(function (a, i) { return a + i.min; }, 0);
   var h = el('div', 'plan-h'); h.appendChild(el('h3', '', '\u00BFQu\u00E9 tengo por hacer?'));
   h.appendChild(el('span', '', pend.length ? pend.length + ' pendientes \u00B7 ~' + (tot >= 60 ? Math.floor(tot / 60) + ' h ' + (tot % 60 ? tot % 60 + ' min' : '') : tot + ' min') : 'Todo hecho por hoy \u2705'));
@@ -3101,6 +3117,20 @@ function pintarPlan_() {
     pintarPlan_();
   });
 }
+function pintarPlan_() {
+  pintarPlanEn_(document.getElementById('rep-plan'));
+  var mb = document.getElementById('plan-body'); if (mb && document.getElementById('plan-modal').classList.contains('abierto')) pintarPlanEn_(mb);
+  var n = window._planPend || 0;
+  document.querySelectorAll('.plan-badge').forEach(function (b) { b.textContent = n; b.hidden = !n; });
+}
+window.abrirPlan = function () {
+  var m = document.getElementById('plan-modal'), mb = document.getElementById('plan-body');
+  m.classList.add('abierto'); m.setAttribute('aria-hidden', 'false');
+  if (window._repFilas) { pintarPlan_(); } else { mb.textContent = 'Cargando…'; if (typeof cargarReporte_ === 'function') cargarReporte_().then(function () { if (window._repFilas) pintarPlan_(); else mb.textContent = 'Vuelve al inicio para cargar el Reporte.'; }); }
+  document.getElementById('plan-x').focus();
+};
+window.cerrarPlan = function () { var m = document.getElementById('plan-modal'); m.classList.remove('abierto'); m.setAttribute('aria-hidden', 'true'); };
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') window.cerrarPlan(); });
 function pintarRepTiles_() {
   const lista = document.getElementById('rep-lista'); if (!lista || !window._repFilas) return;
   const el = function (tag, cls, txt) { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
