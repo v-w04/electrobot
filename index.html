@@ -2100,6 +2100,26 @@ html[data-tema="claro"] .composer,html[data-tema="claro"] #composer-bottom{backg
 html[data-tema="claro"] .msg-copy{background:transparent !important;color:#475569}
 html[data-tema="claro"] .message.user .msg-time,html[data-tema="claro"] .message.user .msg-meta,html[data-tema="claro"] .message.user time{color:rgba(255,255,255,.9) !important}
 html[data-tema="claro"] .message.user .msg-time{opacity:1 !important}
+
+/* v66: tablero — sparklines en banda, gauges con comparativo, barras con valor afuera, navegación de secciones */
+#tablero .kpi,#welcome-card #tab-kpis .kpi{padding-bottom:36px}
+#tablero .kpi-sp,#tablero .kpi:first-child .kpi-sp{display:block;position:absolute;left:0;right:0;bottom:0;top:auto;width:100%;height:30px;opacity:.95}
+.g-d{font-size:calc(12px * var(--fs));margin-top:2px;color:var(--hud-mut);font-variant-numeric:tabular-nums}
+.g-d.up{color:#53c556}.g-d.dn{color:#f18a59}
+.g-d .vs{color:var(--hud-mut)}
+#tablero .top-r{margin:0 0 10px}
+#tablero .top-b{overflow:visible;margin-right:84px}
+#tablero .top-b span{right:-80px;width:76px;text-align:left;color:var(--hud-ink)}
+.tab-nav{display:flex;gap:8px;margin:0 0 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tab-nav::-webkit-scrollbar{display:none}
+.tab-nav button{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--hud-line);background:transparent;color:var(--hud-ink);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
+.tab-nav button:hover{background:rgba(31,123,255,.14)}
+.tab-nav button[aria-current="true"]{background:var(--hud-blue);border-color:var(--hud-blue);color:#fff}
+.tab-nav button:focus-visible{outline:2px solid var(--hud-blue);outline-offset:2px}
+#sec-ventas,#sec-oper,#sec-killers,#tab-kpis{scroll-margin-top:120px}
+.topbar-btn{white-space:nowrap}
+@media (max-width:700px){.tab-nav button{min-height:44px}#sec-ventas,#sec-oper,#sec-killers,#tab-kpis{scroll-margin-top:12px}}
+@media (min-width:1700px){#tablero .tab-nav{display:none}}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -2208,10 +2228,13 @@ html[data-tema="claro"] .message.user .msg-time{opacity:1 !important}
                 </div>
                 <span class="tab-rango" id="tab-rango"></span><span class="tab-aviso" id="tab-aviso" role="status" hidden></span><span class="tab-act" id="tab-act"></span>
               </div>
+              <nav class="tab-nav" id="tab-nav" aria-label="Ir a una sección del tablero">
+                <button type="button" data-go="tab-kpis">Resumen</button><button type="button" data-go="sec-ventas">Ventas</button><button type="button" data-go="sec-oper">Operación</button><button type="button" data-go="sec-killers">Killers</button>
+              </nav>
               <div class="tab-kpis" id="tab-kpis"></div>
               <div class="tab-grid">
-                <section class="pan p8"><h3>Venta por día</h3><div class="leyenda" id="ley-ventas"></div><div id="ch-ventas" class="ch"></div></section>
-                <section class="pan p4"><h3>Indicadores</h3><div class="gauges" id="gauges"></div></section>
+                <section class="pan p8" id="sec-ventas"><h3>Venta por día</h3><div class="leyenda" id="ley-ventas"></div><div id="ch-ventas" class="ch"></div></section>
+                <section class="pan p4" id="sec-oper"><h3>Indicadores</h3><div class="gauges" id="gauges"></div></section>
                 <section class="pan p4"><h3>Precio frente al mínimo</h3><div id="ch-semaforo"></div></section>
                 <section class="pan p4"><h3>Cancelaciones por motivo</h3><div id="ch-cancel"></div></section>
                 <section class="pan p4"><h3>Paquetería</h3><div id="ch-pq"></div></section>
@@ -2220,7 +2243,7 @@ html[data-tema="claro"] .message.user .msg-time{opacity:1 !important}
                 
               <section class="pan p8"><h3>Productos más vendidos <span class="tgl" id="tgl-top" role="group" aria-label="Medir por"><button type="button" data-t="m" aria-pressed="true">$</button><button type="button" data-t="n" aria-pressed="false">Piezas</button></span></h3><div id="ch-top"></div></section>
                 <section class="pan p4"><h3>Ventas por canal</h3><div id="ch-canal"></div></section>
-                <section class="pan p8"><h3>Killers bajo mínimo <small>ahora</small></h3><div id="tb-killers"></div></section>
+                <section class="pan p8" id="sec-killers"><h3>Killers bajo mínimo <small>ahora</small></h3><div id="tb-killers"></div></section>
                 <div class="col4"><section class="pan"><h3>Seller Center</h3><div id="ch-sc"></div></section><section class="pan"><h3>Sobreventa WFS abiertas <small>ahora</small></h3><div id="ch-sobre"></div></section></div>
               </div>
               <div class="tab-tip" id="tab-tip" role="tooltip" hidden></div>
@@ -3380,9 +3403,16 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     });
     el.innerHTML = s + '</svg>';
   }
-  function gauge(p, color, titulo, sub) {
+  function gDelta(v, prev, inv) {
+    if (prev === null || prev === undefined || !isFinite(prev)) return '<div class="g-d">&nbsp;</div>';
+    var d = Math.round((v - prev) * 100);
+    if (!d) return '<div class="g-d">= igual<span class="vs"> que antes</span></div>';
+    var bien = inv ? d < 0 : d > 0;
+    return '<div class="g-d ' + (bien ? 'up' : 'dn') + '">' + (d > 0 ? '▲ +' : '▼ ') + d + ' pts<span class="vs"> vs anterior</span></div>';
+  }
+  function gauge(p, color, titulo, sub, prev, inv) {
     var r = 46, C = 2 * Math.PI * r, L = .75 * C, v = Math.max(0, Math.min(1, isFinite(p) ? p : 0));
-    return '<div class="gauge" data-tip="<b>' + esc(titulo) + '</b><br>' + esc(sub) + '"><svg viewBox="0 0 120 112" role="img" aria-label="' + esc(titulo) + ' ' + pct(v) + '"><g transform="rotate(135 60 60)"><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="#16233a" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + L + ' ' + C + '"/><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + (L * v) + ' ' + C + '"' + (v <= 0 ? ' opacity="0"' : '') + '/></g><text class="g-v" x="60" y="66" text-anchor="middle">' + pct(v) + '</text></svg><div class="g-t">' + esc(titulo) + '</div></div>';
+    return '<div class="gauge" data-tip="<b>' + esc(titulo) + '</b><br>' + esc(sub) + '"><svg viewBox="0 0 120 112" role="img" aria-label="' + esc(titulo) + ' ' + pct(v) + '"><g transform="rotate(135 60 60)"><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="#16233a" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + L + ' ' + C + '"/><circle cx="60" cy="60" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + (L * v) + ' ' + C + '"' + (v <= 0 ? ' opacity="0"' : '') + '/></g><text class="g-v" x="60" y="66" text-anchor="middle">' + pct(v) + '</text></svg><div class="g-t">' + esc(titulo) + '</div>' + gDelta(v, prev, inv) + '</div>';
   }
   function delta(act, prev, inverso, ok) {
     if (!ok) return '<span class="kpi-d">&nbsp;</span>';
@@ -3393,7 +3423,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
   function spark(v, color) {
     if (v.length < 2) return '';
     var mx = Math.max.apply(null, v) || 1, w = 100, h = 26, p = v.map(function (x, i) { return (i / (v.length - 1) * w).toFixed(1) + ',' + (h - 2 - x / mx * (h - 6)).toFixed(1); });
-    return '<svg class="kpi-sp" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + p.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+    return '<svg class="kpi-sp" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><polygon points="' + p.join(' ') + ' ' + w + ',' + h + ' 0,' + h + '" fill="' + color + '" opacity=".14"/><polyline points="' + p.join(' ') + '" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
   }
   var COL_SEM = { 'KILLER': AZUL, 'OK': VIOLETA, 'BAJO MINIMO': NARANJA };
   function render() {
@@ -3429,10 +3459,19 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     var ent_ = pqC['Entregado'] || 0;
     var pagadas = 0, esper = 0; d.ventas.forEach(function (x) { if (!enRango(x.d, R.d0, R.d1) || (TB.f.can !== 't' && x.f !== TB.f.can)) return; if (x.e === 'p') pagadas += x.n; else esper += x.n; });
     var totCanc = A.n + A.c;
-    $('gauges').innerHTML = gauge(A.m ? A.w / A.m : 0, AZUL, 'Venta por WFS', ent(A.w ? 1 : 0) === '0' ? 'Sin venta WFS' : din(A.w) + ' de ' + din(A.m)) +
-      gauge(pagadas + esper ? pagadas / (pagadas + esper) : 0, VIOLETA, 'Pedidos pagados', ent(pagadas) + ' pagados · ' + ent(esper) + ' en espera') +
-      gauge(pqT ? ent_ / pqT : 0, AZUL, 'Guías entregadas', ent(ent_) + ' de ' + ent(pqT) + ' guías') +
-      gauge(totCanc ? A.c / totCanc : 0, NARANJA, 'Cancelación', ent(A.c) + ' de ' + ent(totCanc) + ' pedidos');
+    var PR = { w: null, p: null, e: null, c: null };
+    if (R.prev && P) {
+      PR.w = P.m ? P.w / P.m : null;
+      var pq2 = conteo(d.pq, R.p0, R.p1, 'st'), pt2 = Object.keys(pq2).reduce(function (a, k) { return a + pq2[k]; }, 0);
+      PR.e = pt2 ? (pq2['Entregado'] || 0) / pt2 : null;
+      var pg2 = 0, es2 = 0; d.ventas.forEach(function (x) { if (!enRango(x.d, R.p0, R.p1) || (TB.f.can !== 't' && x.f !== TB.f.can)) return; if (x.e === 'p') pg2 += x.n; else es2 += x.n; });
+      PR.p = pg2 + es2 ? pg2 / (pg2 + es2) : null;
+      PR.c = (P.n + P.c) ? P.c / (P.n + P.c) : null;
+    }
+    $('gauges').innerHTML = gauge(A.m ? A.w / A.m : 0, AZUL, 'Venta por WFS', ent(A.w ? 1 : 0) === '0' ? 'Sin venta WFS' : din(A.w) + ' de ' + din(A.m), PR.w, false) +
+      gauge(pagadas + esper ? pagadas / (pagadas + esper) : 0, VIOLETA, 'Pedidos pagados', ent(pagadas) + ' pagados · ' + ent(esper) + ' en espera', PR.p, false) +
+      gauge(pqT ? ent_ / pqT : 0, AZUL, 'Guías entregadas', ent(ent_) + ' de ' + ent(pqT) + ' guías', PR.e, false) +
+      gauge(totCanc ? A.c / totCanc : 0, NARANJA, 'Cancelación', ent(A.c) + ' de ' + ent(totCanc) + ' pedidos', PR.c, true);
     // semaforo de precio
     var sem = Object.keys(A.sem).map(function (k) { return { q: k, n: A.sem[k].n, c: COL_SEM[k] || (k === 'SIN DATO' ? GRIS : AMARILLO) }; }).sort(function (a, b) { return b.n - a.n; });
     var semT = sem.reduce(function (a, x) { return a + x.n; }, 0);
@@ -4031,6 +4070,19 @@ window.cambiarTema = function () {
   var m = document.getElementById('meta-theme'); if (m) m.setAttribute('content', n === 'claro' ? '#f0f4f8' : '#04080f');
   try { window.dispatchEvent(new Event('resize')); } catch (e) {}
 };
+</script>
+<script>
+(function () {
+  var nav = document.getElementById('tab-nav'); if (!nav) return;
+  nav.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-go]'); if (!b) return;
+    var t = document.getElementById(b.getAttribute('data-go')); if (!t) return;
+    var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    t.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'start' });
+    nav.querySelectorAll('button').forEach(function (x) { x.removeAttribute('aria-current'); });
+    b.setAttribute('aria-current', 'true');
+  });
+})();
 </script>
 </body>
 </html>
