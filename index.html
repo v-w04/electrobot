@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="google" content="notranslate">
-<script>try{var t=localStorage.getItem('em-tema');document.documentElement.setAttribute('data-tema',t==='oscuro'?'oscuro':'claro')}catch(e){document.documentElement.setAttribute('data-tema','claro')}</script>
-<meta name="theme-color" content="#f0f4f8" id="meta-theme">
+<script>document.documentElement.setAttribute('data-tema','oscuro');try{localStorage.removeItem('em-tema')}catch(e){}</script>
+<meta name="theme-color" content="#04080f" id="meta-theme">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <meta name="description" content="Asistente de Electronics México: tablero de ventas, Reporte, pendientes del día y consultas al bot sobre el Sheet.">
 <meta name="application-name" content="Bot EM">
@@ -2143,7 +2143,6 @@ html[data-tema="claro"] .message.user .msg-time{opacity:1 !important}
         </div>
       </div>
       <div class="topbar-actions">
-        <button class="topbar-btn icon-only" type="button" id="btn-tema" onclick="cambiarTema()" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar entre tema claro y oscuro"><i class="fas fa-sun"></i><i class="fas fa-moon"></i></button>
         <button class="topbar-btn" type="button" onclick="abrirPlan()" title="Qué tengo por hacer hoy"><i class="fas fa-list-check"></i> Por hacer <span class="plan-badge" hidden></span></button>
         <button class="topbar-btn" onclick="abrirCategoria('funciones')" title="Funciones del menú Site Sheet" aria-label="Funciones del menú Site Sheet">
           <i class="fas fa-bolt"></i>
