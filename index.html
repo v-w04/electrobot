@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="google" content="notranslate">
 <meta name="theme-color" content="#04080f">
+<meta name="description" content="Asistente de Electronics México: tablero de ventas, Reporte, pendientes del día y consultas al bot sobre el Sheet.">
 <meta name="application-name" content="Bot EM">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2063,7 +2064,7 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
         </button>
         <div class="bot-avatar"><svg class="core-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><g class="core-r2"><circle cx="20" cy="20" r="18" stroke="#1f7bff" stroke-width="1" stroke-dasharray="3 5"/></g><g class="core-r1"><path d="M20 3a17 17 0 0 1 14.7 8.5" stroke="#4aa8ff" stroke-width="2"/><path d="M20 37a17 17 0 0 1-14.7-8.5" stroke="#4aa8ff" stroke-width="2"/></g><circle cx="20" cy="20" r="6" stroke="#4aa8ff" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#4aa8ff"/></svg></div>
         <div>
-          <h2><span class="t-pre">Asistente </span>Electronics México</h2>
+          <h2 role="heading" aria-level="1"><span class="t-pre">Asistente </span>Electronics México</h2>
           <p>
             <span class="status-dot"></span>
             <span id="status-text">En línea</span>
@@ -2218,7 +2219,8 @@ body { background: repeating-linear-gradient(0deg, rgba(74,168,255,.02) 0 1px, t
         <div class="composer-inner" id="composer-inner">
           <div class="composer-input-wrap">
             <textarea id="message-input"
-                      placeholder="Pregúntame algo..."
+                      aria-label="Escribe tu pregunta para el bot"
+                      placeholder="Pregúntame algo…"
                       rows="1"
                       autocomplete="off"
                       autofocus></textarea>
@@ -2917,7 +2919,7 @@ function abrirCategoria(catId) {
   var bus = document.getElementById('sub-buscar');
   if (!bus) { bus = document.createElement('input'); bus.id = 'sub-buscar'; bus.type = 'search'; bus.autocomplete = 'off'; bus.setAttribute('aria-label', 'Buscar en esta lista'); grid.parentNode.insertBefore(bus, grid);
     bus.addEventListener('input', function () { var q = bus.value.trim().toLowerCase(); grid.querySelectorAll('.subcomando').forEach(function (x) { x.hidden = q && x.textContent.toLowerCase().indexOf(q) < 0; }); }); }
-  bus.value = ''; bus.placeholder = 'Buscar en ' + cat.nombre.toLowerCase() + '…'; bus.hidden = cat.subs.length < 8;
+  bus.value = ''; bus.placeholder = 'Buscar en ' + cat.nombre.toLowerCase().replace(/\bsheet\b/g, 'Sheet') + '…'; bus.hidden = cat.subs.length < 8;
   document.getElementById('modal-categoria').classList.add('active');
   if (!bus.hidden && window.matchMedia('(hover:hover)').matches) setTimeout(function () { bus.focus(); }, 60);
 }
@@ -3112,7 +3114,7 @@ function pintarPlanEn_(box) {
   window._planPend = pend.length;
   var tot = pend.reduce(function (a, i) { return a + i.min; }, 0);
   var h = el('div', 'plan-h'); h.appendChild(el('h3', '', '\u00BFQu\u00E9 tengo por hacer?'));
-  h.appendChild(el('span', '', pend.length ? pend.length + ' pendientes \u00B7 ~' + (tot >= 60 ? Math.floor(tot / 60) + ' h ' + (tot % 60 ? tot % 60 + ' min' : '') : tot + ' min') : 'Todo hecho por hoy \u2705'));
+  h.appendChild(el('span', '', pend.length ? pend.length + (pend.length === 1 ? ' pendiente' : ' pendientes') + ' \u00B7 ~' + (tot >= 60 ? Math.floor(tot / 60) + ' h ' + (tot % 60 ? tot % 60 + ' min' : '') : tot + ' min') : 'Todo hecho por hoy \u2705'));
   box.appendChild(h);
   var ul = el('ol', 'plan-l');
   items.forEach(function (i) {
@@ -3145,12 +3147,21 @@ function pintarPlan_() {
 }
 window.abrirPlan = function () {
   var m = document.getElementById('plan-modal'), mb = document.getElementById('plan-body');
-  m.classList.add('abierto'); m.setAttribute('aria-hidden', 'false');
+  window._planOpener = document.activeElement; m.classList.add('abierto'); m.setAttribute('aria-hidden', 'false');
   if (window._repFilas) { pintarPlan_(); } else { mb.textContent = 'Cargando…'; if (typeof cargarReporte_ === 'function') cargarReporte_().then(function () { if (window._repFilas) pintarPlan_(); else mb.textContent = 'Vuelve al inicio para cargar el Reporte.'; }); }
   document.getElementById('plan-x').focus();
 };
-window.cerrarPlan = function () { var m = document.getElementById('plan-modal'); m.classList.remove('abierto'); m.setAttribute('aria-hidden', 'true'); };
-document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') window.cerrarPlan(); });
+window.cerrarPlan = function () { var m = document.getElementById('plan-modal'); var estaba = m.classList.contains('abierto'); m.classList.remove('abierto'); m.setAttribute('aria-hidden', 'true'); if (estaba && window._planOpener && window._planOpener.focus) { try { window._planOpener.focus(); } catch (e) {} } };
+document.addEventListener('keydown', function (ev) {
+  var m = document.getElementById('plan-modal'); if (!m || !m.classList.contains('abierto')) return;
+  if (ev.key === 'Escape') { window.cerrarPlan(); return; }
+  if (ev.key !== 'Tab') return;
+  var f = [].slice.call(m.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')).filter(function (e) { return e.offsetParent !== null; });
+  if (!f.length) return;
+  var i = f.indexOf(document.activeElement);
+  if (ev.shiftKey && (i <= 0)) { ev.preventDefault(); f[f.length - 1].focus(); }
+  else if (!ev.shiftKey && (i === f.length - 1 || i === -1)) { ev.preventDefault(); f[0].focus(); }
+});
 function pintarRepTiles_() {
   const lista = document.getElementById('rep-lista'); if (!lista || !window._repFilas) return;
   const el = function (tag, cls, txt) { const x = document.createElement(tag); if (cls) x.className = cls; if (txt !== undefined) x.textContent = txt; return x; };
