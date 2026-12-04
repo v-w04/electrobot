@@ -14,7 +14,7 @@
 // Sello de version. El GET de la raiz lo devuelve y 5-SUBIR-TODO.bat lo
 // compara contra WORKER_VERSION de _config.bat: asi el verde solo sale si
 // Cloudflare de verdad esta sirviendo este codigo y no el anterior.
-const BOT_VERSION    = 'v8.19';
+const BOT_VERSION    = 'v8.20';
 
 let TELEGRAM_API     = '';     // se arma en cargarEnv() con env.TELEGRAM_TOKEN
 let GOOGLE_SA        = null;   // env.GOOGLE_SA_JSON parseado (cuenta de servicio)
@@ -1551,7 +1551,7 @@ async function ayuda(chatId, nombre) {
     '🧩 <code>parrilla audio</code> (también computacion, tv, fotografia…) · 💡 <code>oportunidades</code> · 🔗 <code>edi</code> · 🧬 <code>variantes</code>\n'+
     '🔁 <code>cambio walmart</code> · 🎁 <code>promociones</code> · 💰 <code>comisiones</code> · 🏷️ <code>catalogo cva</code> · 🔒 <code>bloqueados</code>\n'+
     '<i>Todos aceptan palabras para filtrar:</i> <code>cancelaciones sobreventa</code> · <code>casos por abrir</code>\n\n'+
-    '<b>⚙️ FUNCIONES DEL MENÚ SITE SHEET</b> <i>(las 143 opciones del menú del Sheet, desde aquí)</i>\n'+
+    '<b>⚙️ FUNCIONES DEL MENÚ SITE SHEET</b> <i>(las 147 opciones del menú del Sheet, desde aquí)</i>\n'+
     '<code>funciones</code> — lista por familia (🔥 killers, 💲 precios, 📈 ventas, 🚚 logística…) · <code>funciones killers</code> · <code>funciones buscar salud</code>\n'+
     '<code>ejecuta 12</code> · <code>ejecuta salud del sheet</code> — corre una opción · <code>confirmar 85</code> — las ⚠️ lo piden antes\n'+
     '<code>ejecuta 40 con 2026-10</code> — si una opción pide un dato · <code>estado corrida</code> — resultado de la última\n'+
@@ -1581,7 +1581,7 @@ async function ayuda(chatId, nombre) {
 // ============================================================
 // FUNCIONES DEL MENÚ SITE SHEET (v8.10)
 // ============================================================
-// SITE_MENU_ es una copia EXACTA del menú SITE SHEET del Sheet (onOpen de Setup.gs): 143 opciones, mismo orden,
+// SITE_MENU_ es una copia EXACTA del menú SITE SHEET del Sheet (onOpen de Setup.gs): 147 opciones, mismo orden,
 // mismas etiquetas y funciones. Se generó leyendo ese código, no se inventó nada. Para comprobar que sigue igual
 // que el Sheet en vivo: "funciones verificar" (compara contra la lista que devuelve Apps Script).
 // Fila: [sección, etiqueta, función, modo (o=directo, c=confirmar, s=solo en el Sheet), motivo (s,e,v,r)].
@@ -1611,6 +1611,9 @@ const SITE_MENU_ = [
   ["💲 Precios › 🏷 Cambio de precios (pasos 1 a 5)","3 · ✖️ Aplicar factor de precio","wmAplicarFactor","c",""],
   ["💲 Precios › 🏷 Cambio de precios (pasos 1 a 5)","4 · 📅 Aplicar fechas","wmAplicarFechas","c",""],
   ["💲 Precios › 🏷 Cambio de precios (pasos 1 a 5)","5 · 📄 GENERAR ARCHIVO WALMART","wmGenerarArchivo","s","v"],
+  ["💲 Precios › ⬆️ Subir a Walmart (a mano)","1 · 📄 Archivo de precios (descargar)","spMenuArchivoPrecios","s","d"],
+  ["💲 Precios › ⬆️ Subir a Walmart (a mano)","2 · 📄 Archivo de killers (descargar)","spMenuArchivoKillers","s","d"],
+  ["💲 Precios › ⬆️ Subir a Walmart (a mano)","3 · ▶️ Probar el envío programado (precios, espera y killers)","spMenuProbarProgramado","s","e"],
   ["📈 Ventas","🗃️ Bajar histórico de ventas Walmart (site)","ventasHistoricoBajar","o",""],
   ["📈 Ventas","📈 Bajar ventas 30 dias","ventas30Bajar","o",""],
   ["📈 Ventas › 💰 Venta total y killers (resumen del mes)","💰 Actualizar ventas con killer","ventasKillersActualizar","o",""],
@@ -1634,6 +1637,7 @@ const SITE_MENU_ = [
   ["🚫 Pedidos y casos › ❌ Cancelaciones","🧾 Verificar cancelaciones en Odoo","cancelacionesVerificarOdoo","o",""],
   ["🚫 Pedidos y casos › ❌ Cancelaciones › ⚙️ Configurar","🔑 Guardar PIN y quién cancela","cancelacionesGuardarPin","s","s"],
   ["🚫 Pedidos y casos › ❌ Cancelaciones › ⚙️ Configurar","⏱️ Activar cancelaciones automáticas","cancelacionesActivarTrigger","c",""],
+  ["🚫 Pedidos y casos › ❌ Cancelaciones › ⚙️ Configurar","🛑 Quitar cancelaciones de ESTA cuenta","cancelacionesQuitarTrigger","s","k"],
   ["🚫 Pedidos y casos › ❌ Cancelaciones › ⚙️ Configurar","🎨 Formato de cancelaciones","cancelacionesFormato","o",""],
   ["🚫 Pedidos y casos › ❌ Cancelaciones › ⚙️ Configurar","↔️ Ordenar columnas de cancelaciones","cancelacionesOrdenarColumnas","o",""],
   ["🚫 Pedidos y casos › 📄 Plantillas de caso Walmart","1 · Llenar datos (pedido o SKU)","plantillasCasoLlenar","o",""],
@@ -1735,7 +1739,9 @@ const SITE_MOTIVOS_ = {
   e: 'Es un envío real (correo, Odoo o Walmart): se confirma en la ventana del Sheet, con PRUEBA primero y cuenta regresiva.',
   v: 'Necesita tu selección o una ventana con opciones dentro de la hoja.',
   r: 'Lee Venta Diaria Odoo, que ya se retiró: no se corre desde el bot.',
-  y: 'Pide confirmación en una ventana del Sheet: se corre desde el menú del Sheet.'
+  y: 'Pide confirmación en una ventana del Sheet: se corre desde el menú del Sheet.',
+  d: 'Abre una ventana con el enlace de descarga dentro de la hoja.',
+  k: 'Borra triggers de la cuenta que lo corre: solo desde el menú del Sheet con la cuenta soporte.'
 };
 let _sfFilas = null;
 function sfLimpia_(s) {

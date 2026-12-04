@@ -2086,7 +2086,7 @@ html[data-tema="claro"] .modal-panel,html[data-tema="claro"] .modal-body,html[da
 
 html[data-tema="claro"] #tablero svg rect[stroke="#0a1322"]{stroke:#fff}
 html[data-tema="claro"] #tablero svg text{fill:#475569}
-html[data-tema="claro"] #tablero svg line,html[data-tema="claro"] #tablero svg path[stroke="rgba(143,166,189,.2)"]{stroke:rgba(15,23,42,.14)}
+html[data-tema="claro"] #tablero svg line,html[data-tema="claro"] #tablero svg path[stroke="rgba(147,166,189,.2)"]{stroke:rgba(15,23,42,.14)}
 html[data-tema="claro"] .topbar::before{border-bottom:0}
 
 html[data-tema="claro"] .kpi-d.up,html[data-tema="claro"] .up{color:#15803d}
@@ -2327,7 +2327,7 @@ html, body, * { scrollbar-width: none !important; -ms-overflow-style: none !impo
               </button>
               <button class="tablero tablero-destacado" data-tono="azul" onclick="abrirCategoria('funciones')">
                 <span class="tablero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
-                <span class="tablero-texto"><span class="tablero-titulo">Funciones del Sheet</span><span class="tablero-sub">Las 143 opciones del menú de Site Sheet, para correr desde aquí</span></span>
+                <span class="tablero-texto"><span class="tablero-titulo">Funciones del Sheet</span><span class="tablero-sub">Las 147 opciones del menú de Site Sheet, para correr desde aquí</span></span>
               </button>
             </div>
 
@@ -3847,16 +3847,16 @@ const POOL_ATAJOS = [
   { q: 'cuántos killers vigentes hay?', icon: 'fa-robot',            title: 'Pregúntale al bot',     sub: 'Responde con datos reales' },
   { q: 'columnas cancelaciones',      icon: 'fa-table-columns',        title: 'Columnas de una hoja',  sub: 'Encabezados y ejemplo' },
   { q: 'cancelaciones todo',          icon: 'fa-list-check',           title: 'Cancelaciones (todo)',  sub: 'Sin límite de filas' },
-  { q: 'log',                         icon: 'fa-scroll',               title: 'Log de Sheet Site',     sub: 'Corridas y errores' },
+  { q: 'log',                         icon: 'fa-scroll',               title: 'Log de Site Sheet',     sub: 'Corridas y errores' },
   { q: 'kams',                        icon: 'fa-users',                title: 'KAMs',                  sub: 'Grupos y correos' },
-  { q: 'hojas',                       icon: 'fa-list',                 title: 'Todas las pestañas',    sub: 'Sheet Site' },
+  { q: 'hojas',                       icon: 'fa-list',                 title: 'Todas las pestañas',    sub: 'Site Sheet' },
 
   // ── GUÍAS CONVERSACIONALES ────────────────────────────────────
   { type: 'guide', id: 'preguntar_datos', icon: 'fa-question',        title: '¿Cómo le pregunto al bot?', sub: 'Razona con tus hojas' },
   { type: 'guide', id: 'ver_hoja',        icon: 'fa-question',        title: '¿Cómo veo cualquier hoja?', sub: 'Control total' },
   { type: 'guide', id: 'buscar_stock',   icon: 'fa-question',          title: '¿Cómo busco un producto?',  sub: 'Stock por SKU o nombre' },
   { type: 'guide', id: 'consultar_precio', icon: 'fa-question',        title: '¿Cómo consulto un precio?', sub: 'Mínimo, normal, máximo' },
-  { type: 'guide', id: 'funciones_sheet', icon: 'fa-question',          title: '¿Cómo corro una función del Sheet?', sub: 'Las 143 del menú' },
+  { type: 'guide', id: 'funciones_sheet', icon: 'fa-question',          title: '¿Cómo corro una función del Sheet?', sub: 'Las 147 del menú' },
   { q: 'funciones',                   icon: 'fa-bolt',                 title: 'Funciones del Sheet',   sub: 'Menú SITE SHEET, desde aquí' },
 
   // ── AYUDA GENERAL ─────────────────────────────────────────────
@@ -3871,7 +3871,7 @@ const POOL_ATAJOS = [
 const GUIAS = {
   buscar_stock: {
     titulo: '📦 Cómo buscar un producto',
-    intro: 'Escribe <code>stock</code> seguido del SKU, marca, modelo o palabra clave. El inventario sale del Sheet Site (libre, reservado y en tránsito).',
+    intro: 'Escribe <code>stock</code> seguido del SKU, marca, modelo o palabra clave. El inventario sale del Site Sheet (libre, reservado y en tránsito).',
     ejemplos: [
       { cmd: 'stock 4699',       label: '• Por SKU exacto' },
       { cmd: 'stock JBL',        label: '• Por marca' },
@@ -3893,7 +3893,7 @@ const GUIAS = {
   },
   preguntar_datos: {
     titulo: '🤖 Cómo preguntarle al bot',
-    intro: 'Escribe la pregunta como hablas. El bot elige las pestañas de Sheet Site, calcula conteos y sumas exactos en vivo y razona la respuesta. No guarda nada.',
+    intro: 'Escribe la pregunta como hablas. El bot elige las pestañas de Site Sheet, calcula conteos y sumas exactos en vivo y razona la respuesta. No guarda nada.',
     ejemplos: [
       { cmd: 'cuántos killers vigentes hay?',            label: '• Conteos' },
       { cmd: 'cuál es el total de valor parado en oportunidades?', label: '• Sumas' },
@@ -3903,7 +3903,7 @@ const GUIAS = {
   },
   funciones_sheet: {
     titulo: '⚡ Cómo correr las funciones del Sheet',
-    intro: 'Las 143 opciones del menú SITE SHEET están aquí, con el mismo nombre y orden. <code>funciones</code> las lista por familia. ✅ corren directo, ⚠️ piden <code>confirmar</code> antes, 🖥 se quedan en el Sheet (credenciales, envíos con ventana de PRUEBA, pasos que usan tu selección). Cada corrida queda en la hoja Log (etapa BOT). Para correr hace falta el PIN de la app.',
+    intro: 'Las 147 opciones del menú SITE SHEET están aquí, con el mismo nombre y orden. <code>funciones</code> las lista por familia. ✅ corren directo, ⚠️ piden <code>confirmar</code> antes, 🖥 se quedan en el Sheet (credenciales, envíos con ventana de PRUEBA, pasos que usan tu selección). Cada corrida queda en la hoja Log (etapa BOT). Para correr hace falta el PIN de la app.',
     ejemplos: [
       { cmd: 'funciones',            label: '• Familias y conteos' },
       { cmd: 'funciones killers',    label: '• Todas las de Killers' },
