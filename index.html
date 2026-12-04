@@ -2130,6 +2130,33 @@ html[data-tema="claro"] .message.user .msg-time{opacity:1 !important}
 #ch-top,#ch-cancel,#ch-pq,#ch-sc{max-height:70vh;overflow-y:auto}
 .ver-mas{min-height:36px}
 @media (pointer:coarse),(max-width:900px){.ver-mas,#tbk-mas{min-height:44px}}
+
+/* v68: SIN BARRAS DE DESPLAZAMIENTO (regla de ella 4-dic: no quiere que aparezcan barras horizontales ni verticales, ni que salgan o entren segun los datos).
+   Ninguna barra se dibuja en ninguna parte; la pagina se sigue moviendo con rueda, dedo y teclado. Nada de contenedores con scroll propio: las listas y tablas crecen
+   con su contenido y los textos largos se parten en renglones (nada se corta ni se esconde). */
+html, body, * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+*::-webkit-scrollbar, *::-webkit-scrollbar-thumb, *::-webkit-scrollbar-track { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+.tab-nav, #welcome-card .tab-grp, .tab-grp { overflow: visible !important; flex-wrap: wrap !important; max-width: 100%; }
+.tab-nav button, #welcome-card .tab-grp button { white-space: normal; flex: 0 1 auto !important; }
+.tbk-w { overflow: visible !important; }
+.tbk-w .tbk { min-width: 0 !important; }
+#ch-top, #ch-cancel, #ch-pq, #ch-sc { max-height: none !important; overflow: visible !important; }
+.tbk td, .tbk th, #tablero .tbk td:first-child, #tablero .tbk .prod, .tbk .prod { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; max-width: none !important; overflow-wrap: break-word; }
+.tbk td.num, .tbk th.num, #tablero .tbk td:nth-child(5), #tablero .tbk th:nth-child(5), #tablero .tbk td:nth-child(4), #tablero .tbk th:nth-child(4), #tablero .tbk td:nth-child(6), #tablero .tbk th:nth-child(6) { white-space: nowrap !important; overflow-wrap: normal !important; }
+#tablero .tbk .prod { width: auto !important; }
+#tablero .tbk th.ord { white-space: normal !important; }
+#tablero .top-n, #tablero .mt-n { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere; }
+.msg-bubble pre { overflow: visible !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  #tablero .tbk, #tablero .tbk tbody, #tablero .tbk tbody tr, #tablero .tbk tbody td { display: block; width: 100%; }
+  #tablero .tbk thead { display: block; }
+  #tablero .tbk thead tr { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  #tablero .tbk tbody tr { border-top: 1px solid #16233a; padding: 8px 0; }
+  #tablero .tbk tbody td { border: 0 !important; padding: 2px 0 !important; text-align: left !important; }
+  #tablero .tbk tbody td::before { content: attr(data-l) ": "; color: var(--hud-mut); }
+  #tablero .tbk tbody td { white-space: normal !important; overflow-wrap: anywhere !important; }
+  #tablero .tbk th:nth-child(3), #tablero .tbk td:nth-child(3) { display: block; }
+}
 </style>
 </head>
 <body class="notranslate" translate="no">
@@ -3511,7 +3538,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
     var verTodo = !!TB.kall, lim = verTodo ? K.length : 8;
     var th = function (k, t, c) { return '<th class="' + (c || '') + ' ord" data-k="' + k + '" aria-sort="' + (sk === k ? (dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + t + (sk === k ? (dir < 0 ? ' ▾' : ' ▴') : '') + '</th>'; };
     $('tb-killers').innerHTML = K.length ? '<div class="tbk-w"><table class="tbk"><thead><tr>' + th('sku', 'SKU') + th('producto', 'Producto') + th('kam', 'KAM') + th('falta', 'Falta', 'num') + th('perdida', '% pérdida') + th('dias', 'Días', 'num') + '</tr></thead><tbody>' + K.slice(0, lim).map(function (k) {
-      var grave = k.perdida > 7; return '<tr><td>' + esc(k.sku) + '</td><td class="prod" title="' + esc(k.producto) + '">' + esc(k.producto) + '</td><td>' + esc(k.kam) + '</td><td class="num">' + din(k.falta) + '</td><td><span class="pd' + (grave ? '' : ' warn') + '" data-tip="' + (grave ? '❌ Más de 7 %: se cancela solo en Walmart y Odoo' : '⚠️ Revisar') + '"><b style="width:' + Math.min(60, k.perdida * 6) + 'px"></b>' + k.perdida.toFixed(1) + ' %</span></td><td class="num">' + ent(k.dias) + '</td></tr>'; }).join('') + '</tbody></table></div>' + (K.length > 8 ? '<button type="button" class="tbk-mas" id="tbk-mas">' + (verTodo ? 'Ver menos' : 'Ver todos (' + K.length + ')') + '</button>' : '') : '<div class="vacio">Ninguno bajo el mínimo</div>';
+      var grave = k.perdida > 7; return '<tr><td data-l="SKU">' + esc(k.sku) + '</td><td class="prod" data-l="Producto" title="' + esc(k.producto) + '">' + esc(k.producto) + '</td><td data-l="KAM">' + esc(k.kam) + '</td><td class="num" data-l="Falta">' + din(k.falta) + '</td><td data-l="% pérdida"><span class="pd' + (grave ? '' : ' warn') + '" data-tip="' + (grave ? '❌ Más de 7 %: se cancela solo en Walmart y Odoo' : '⚠️ Revisar') + '"><b style="width:' + Math.min(60, k.perdida * 6) + 'px"></b>' + k.perdida.toFixed(1) + ' %</span></td><td class="num" data-l="Días">' + ent(k.dias) + '</td></tr>'; }).join('') + '</tbody></table></div>' + (K.length > 8 ? '<button type="button" class="tbk-mas" id="tbk-mas">' + (verTodo ? 'Ver menos' : 'Ver todos (' + K.length + ')') + '</button>' : '') : '<div class="vacio">Ninguno bajo el mínimo</div>';
     $('ch-sobre').innerHTML = '<div class="kpi-v" style="margin-bottom:8px">' + ent(d.sobre.abiertas) + ' <small style="font-size:13px;color:var(--hud-mut);font-weight:400">abiertas</small></div><div id="m-sob"></div>';
     meters($('m-sob'), d.sobre.porQue.map(function (x) { return { q: x.q, n: x.n }; }), AZUL, d.sobre.abiertas);
     var mn = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], fd = function (x) { return parseInt(x.slice(8), 10) + ' ' + mn[parseInt(x.slice(5, 7), 10) - 1]; };
